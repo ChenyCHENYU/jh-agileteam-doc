@@ -46,6 +46,7 @@ const anchorMap = [
   // v3.9 章节重构（编号章节 + 显式 HTML 锚点）后的映射，直接指向真实锚点
   ["./integration#五、桥接通信协议", "./integration#五桥接通信协议"],
   ["./integration#九、公司上下文透传", "./integration#公司上下文透传"],
+  ["./integration#普通消息与审批业务页面的后端配置", "./integration#message-publish"],
   ["#钉钉--普通-h5", "#钉钉-普通-h5"],
   ["./app-integration#23-底层桥接协议", "./app-integration#_2-3-底层桥接协议"],
   ["./chunk-upload#三服务端协议必须实现", "./chunk-upload#三、服务端协议-必须实现"],
