@@ -29,6 +29,7 @@ const linkMap = [
   [/\.\/移动端消息中心使用与架构说明\.md/g, "./message-center"],
   [/\.\/子应用10分钟快速接入\.md/g, "./quick-access"],
   [/\.\/钉钉免登方案\.md/g, "./dingtalk"],
+  [/\.\/钉钉拍照定位JSAPI鉴权对接文档\.md/g, "./dingtalk#dingtalk-jsapi-auth"],
   [/\.\/多端构建与环境说明\.md/g, "/frontend/mobile-uniapp/"],
 ];
 
@@ -43,9 +44,10 @@ const anchorMap = [
   ["./message-center#73-审批详情", "./message-center#_7-3-审批详情"],
   ["./message-center#6-移动端地址与消息路由契约", "./message-center#_6-移动端地址与消息路由契约"],
   ["./message-center#96-业务接入约定与兼容策略", "./message-center#_9-6-业务接入约定与兼容策略"],
+  ["#84-当前安全域过渡", "#_8-4-当前安全域过渡"],
   // v3.9 章节重构（编号章节 + 显式 HTML 锚点）后的映射，直接指向真实锚点
   ["./integration#五、桥接通信协议", "./integration#五桥接通信协议"],
-  ["./integration#九、公司上下文透传", "./integration#公司上下文透传"],
+  ["./integration#九、公司上下文透传", "./integration#九公司上下文透传"],
   ["./integration#普通消息与审批业务页面的后端配置", "./integration#message-publish"],
   ["#钉钉--普通-h5", "#钉钉-普通-h5"],
   ["./app-integration#23-底层桥接协议", "./app-integration#_2-3-底层桥接协议"],

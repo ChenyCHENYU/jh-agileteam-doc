@@ -30,7 +30,7 @@ getDingTalkAuthCode(corpId)
 通过 dd.runtime.permission.requestAuthCode 获取一次性 code
         │
         ▼
-GET /auth/dingtalk/login?code={code}
+GET /auth/dingtalk/login?code={code}&client_id=hb_ydd
         │
         ▼
 后端用 code 换钉钉身份，匹配系统用户，签发系统 token
@@ -129,14 +129,15 @@ HTTP 封装会把 `data` 解出来，所以 `loginByDingTalk()` 拿到的是 tok
 ### 3.1 当前前端调用
 
 ```http
-GET /auth/dingtalk/login?code={code}
+GET /auth/dingtalk/login?code={code}&client_id=hb_ydd
 ```
 
 | 参数   | 必填 | 说明                                                                |
 | ------ | ---- | ------------------------------------------------------------------- |
 | `code` | 是   | `requestAuthCode` 返回的一次性免登码，约 5 分钟内有效，只能使用一次 |
+| `client_id` | 是 | 门户构建使用的移动 OAuth 客户端，标准环境为 `hb_ydd` |
 
-免登登录接口不传 `companyId`；登录成功进入工作台后，前端通过 `/hrms/user/getCurUser` 与 `/hrms/user/getById` 获取该用户维护在平台里的 `userOrganizeInfo`，再选择主公司或用户上次选择的公司作为当前公司上下文。详见 [H5 子应用集成方案 · 公司上下文透传](/frontend/mobile-uniapp/integration#公司上下文透传)。
+免登登录接口不传 `companyId`；登录成功进入工作台后，前端通过 `/hrms/user/getCurUser` 与 `/hrms/user/getById` 获取该用户维护在平台里的 `userOrganizeInfo`，再选择主公司或用户上次选择的公司作为当前公司上下文。详见 [H5 子应用集成方案 · 公司上下文透传](/frontend/mobile-uniapp/integration#九公司上下文透传)。
 
 ### 3.2 成功响应
 
@@ -167,6 +168,8 @@ GET /auth/dingtalk/login?code={code}
 ```
 
 前端会抛出 `{ code, message }`，登录页捕获后展示钉钉免登失败提示，不再露出账号密码登录框。
+
+<a id="dingtalk-sso-error-codes"></a>
 
 ### 3.4 推荐错误码
 
@@ -244,7 +247,7 @@ VITE_DINGTALK_CORP_ID=ding20410a13904f00c74ac5d6980864d335
 
 1. 确认 SIT/UAT/PRD 钉钉后台首页地址和安全域名正确。
 2. 用 `dd-auth-test.html` 在钉钉内确认能拿到 `authCode`。
-3. 用真实 `authCode` 请求 `GET /auth/dingtalk/login?code=...`，确认成功返回 `{ code: 2000, data: "<token>" }`。
+3. 用真实 `authCode` 请求 `GET /auth/dingtalk/login?code=...&client_id=hb_ydd`，确认成功返回 `{ code: 2000, data: "<token>" }`。
 4. 清一次钉钉内 mbase H5 缓存或登录态，避免历史手动登录 token 影响首次验证。
 5. 确认 `src/constants/app.ts` 中 `DINGTALK_SSO_ENABLED` 为 `true`。
 6. 在钉钉真机验证：打开工作台入口 → 免登遮罩 → 进入工作台 → 打开子应用 → 退出应用返回钉钉工作台。
@@ -257,6 +260,8 @@ VITE_DINGTALK_CORP_ID=ding20410a13904f00c74ac5d6980864d335
 - 两者独立。免登不依赖 `dd.config`，拍照/定位仍需要按 `src/utils/dingtalk/config.ts` 走签名鉴权。
 
 ---
+
+<a id="dingtalk-jsapi-auth"></a>
 
 # 第二部分：钉钉 JSAPI 鉴权
 
@@ -290,8 +295,8 @@ VITE_DINGTALK_CORP_ID=ding20410a13904f00c74ac5d6980864d335
 
 | 项   | 内容                                                                  |
 | ---- | --------------------------------------------------------------------- |
-| 方法 | `GET`（POST 亦可，前端按 GET 对接）                                   |
-| 路径 | `/dingtalk/jsapi-signature`（最终路径以后端为准，定好通知前端）       |
+| 方法 | `GET`                                   |
+| 路径 | `/integrated/dingtalk/jsapi-signature`（门户请求的网关路径）       |
 | 入参 | `url`：String，必填。前端传来的**当前页面 URL**（已 URL 编码）        |
 | 鉴权 | 复用现有登录态（`Authorization: Bearer <token>`），与其他业务接口一致 |
 
@@ -417,7 +422,7 @@ const JS_API_LIST = [
 
 ## 6. 联调约定
 
-1. 签名接口的**最终路径**（前端默认按 `/dingtalk/jsapi-signature` 对接，不一致请告知）。
+1. 核对目标环境网关路由 `GET /integrated/dingtalk/jsapi-signature`。
 2. 返回字段名是否与第二节一致。
 3. 确认 `signature` 用 **SHA1**、`url` 已按前端原值参与计算。
 
