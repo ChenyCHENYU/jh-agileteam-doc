@@ -6,91 +6,42 @@
 
 > **声明与致谢：** 移动端消息中心的统一接入、架构梳理和文档完善，离不开平台组小伙伴在平台能力、接口联调和技术经验方面给予的支持。特别感谢大家开放协作、倾囊相助的高风亮节，谨致敬意。
 
-> 适用对象：项目经理、技术经理、业务后端开发、移动端开发、测试与运维人员。
-> 适用范围：`wl-mbase` 移动端消息中心，以及与其共用数据和状态的 PC 消息中心、OAMS 服务。
-> 文档定位：团队接入、配置、使用、验收和排障的统一依据。架构说明与操作手册合并维护，避免同一字段和状态出现两套口径。
+供子应用开发、平台配置和联调人员使用。站内消息、钉钉工作通知和子应用页面按入口配置，验收时以目标环境实际返回的数据和页面为准。
 
-| 角色       | 阅读章节    | 任务                             |
-| ---------- | ----------- | -------------------------------- |
-| 最终用户   | 第 3 节     | 查找、阅读和办理消息             |
-| 平台管理员 | 第 4、8 节  | 配置模板、投递端和钉钉点击链接   |
-| 业务开发   | 第 5–8 节   | 发送消息、配置移动地址和回写状态 |
-| 测试与运维 | 第 10–13 节 | 验收主链路、检查接口和排查故障   |
+## 0. 接入速查
 
-## 0. 先看结论
+| 场景 | 在哪里配置 | 点击后到哪里 |
+| --- | --- | --- |
+| 纯通知，例如环保环境质量报警 | OAMS 发送时使用非 `FLOW_*`、`type=1` 的消息，填 `title/content`，`showUrl` 留空 | 基座正文弹窗 |
+| 有页面的普通通知 | OAMS 发送时使用 `type=1`，`showUrl` 填实际移动路由 | 基座中的子应用页面，导航成功后标读 |
+| 普通业务待办，例如环保隐患排查 | OAMS 发送时使用 `type=2`，`showUrl=/mbase/hb/ep/hazard/rectification` | 基座中的任务页面，由业务完成后回写已办 |
+| 平台审批待办 | 流程消息用 `FLOW_COMMENTS` 等办理模板，提供流程实例 ID 和待办 ID | 基座审批办理页，操作受节点权限控制 |
+| 平台审批结果 | 流程消息用 `FLOW_OTHERS_PASS`、`FLOW_END` 等模板，提供流程实例 ID | 基座只读审批详情 |
+| 泛微流程 | 泛微消息使用 `resourceType=1001`，`showUrl` 填 `/sp/workflow/flowpage/view/<流程页面ID>` | 同环境 `/weaver/` 免登后打开原流程 |
+| 审批详情里查看完整单据 | 发起流程时填 `mobileBusinessUrl`，确认审批响应 `flowInstance.mobileBusinessUrl` 已返回 | 「业务页面」，或按约定内嵌的只读详情 |
+| 从钉钉进入消息列表、业务页或审批 | 在卡片点击字段配置该环境的 `/mbase/relay.html` 链接 | 基座免登后进入对应列表，再按入口打开目标 |
 
-### 0.1 移动端与 PC 端“相同”和“不同”的部分
+移动端与 PC 共用 OAMS 的消息、模板和状态。移动端列表固定用 `GET /oams/oaMessage/listMy`，并传 `searchPc=false`。两端用各自可访问的页面地址，先验证各端列表的实际响应。新业务可以从[子应用接入步骤](./integration#messages)开始，再按下表看完整示例。
 
-移动端与 PC 端复用的是同一套 OAMS 消息数据、消息模板、四类状态和业务完成接口，因此消息事实源和业务语义相同；移动端没有再建设一套独立消息后台。
+| 联调任务 | 直接看 |
+| --- | --- |
+| 配置普通通知、环保待办、审批业务页面 | [站内地址与真实例子](#message-routing-mobile) |
+| 给钉钉消息加可点击链接，并返回正确页签 | [钉钉三类入口与编码示例](#message-dingtalk-entry) |
+| 子应用入口在另一域名，或直达后出现「页面丢失」 | [同源映射与网关回退](#message-route-history) · [设备请购案例](#message-route-device-example) |
+| 需要按接口或实际症状定位问题 | [跳转排障表](#message-troubleshooting) · [接口清单](#message-api-reference) |
 
-不同之处只在交互和打开方式：
+## 1. 站内记录与外部触达
 
-| 对比项   | PC 端                                                     | 移动端                                       |
-| -------- | --------------------------------------------------------- | -------------------------------------------- |
-| 数据源   | `/oams/oaMessage/listMy`                                  | `/oams/oaMessage/listMy`                     |
-| 状态     | 未读 / 已读 / 待办 / 已办                                 | 未读 / 已读 / 待办 / 已办                    |
-| 分类     | `businessType` 字典                                       | `businessType` 字典                          |
-| 详情打开 | `showUrl` 动态加载 PC 组件，如 `flowHandle`、`flowViewer` | 基座审批详情或已注册子应用 webview           |
-| 审批处理 | PC 流程组件                                               | 移动端原生审批详情                           |
-| 外部触达 | 可选钉钉、企业微信等推送端                                | 可从钉钉工作通知进入基座，再打开审批或子应用 |
-| 页面形态 | 侧边消息中心、全屏详情                                    | 一级 Tab、卡片列表、顶部轻提醒、窄屏审批页   |
+正式业务先通过 OAMS 留存，再按平台约定配置接收终端。消息列表和顶部轻提醒共用站内分流。钉钉负责外部触达，送达、点击和业务办结需要分别验收。钉钉清理通知或更换终端后，站内记录仍可按分类、状态、日期和关键词查询。
 
-一句话概括：**后端消息和状态完全复用 PC，移动端只补齐移动交互、统一路由和移动业务地址。**
+| 场景 | 推荐配置 |
+| --- | --- |
+| 仅站内投递 | 按平台约定配置站内终端 `pc`，用两端列表确认终端可见性 |
+| 华新正式消息、项目群广播 | 站内留痕，按需追加 `DingTalk` 群机器人通道 |
+| 其他项目允许个人工作通知 | 站内留痕，按项目要求追加 `DingTalkPersonal` 并确认账号映射 |
+| 仅验证钉钉群配置 | 单独使用 `DingTalk`，用于验证群机器人通道 |
 
-### 0.2 推荐的团队使用方式
-
-1. 所有业务消息先进入 OAMS，OAMS 是唯一消息事实源。
-2. 根据平台规则配置 PC 和移动端投递，分别查询两端列表确认可见性。
-3. 需要更强触达时，可按项目约束追加钉钉外部通道；钉钉是提醒通道，不是第二套消息中心。华新客户项目不启用个人账号方式，不配置 `DingTalkPersonal`。
-4. 讯息使用 `type=1`，只维护已读 / 未读。
-5. 需要业务处理的任务使用 `type=2`，只由业务完成动作更新待办 / 已办。
-6. FLOW 消息复用平台审批详情；需跳转的普通通知和待办提供可信移动地址；非 FLOW 的 `type=1` 纯通知可不提供地址，由基座展示正文。
-7. 验收必须同时验证“消息记录、状态变化、点击路由、业务完成”；配置了钉钉通道时再验证钉钉触达，不能只看外部通知是否收到。
-
-### 0.3 当前最重要的配置提醒
-
-- 移动列表固定传 `searchPc=false`。钉钉已送达但列表无记录时，分别检查平台投递端、接收账号、公司和当前筛选。
-- 普通业务通知和业务待办通过 `showUrl` 配置移动页面，PC 地址另配 `pcShowUrl`。审批业务页面通过发起流程的 `mobileBusinessUrl` 配置；两类场景不共用地址字段。
-- FLOW 的 `showUrl` 可以同时服务 PC 和移动端，例如 `flowHandle?commentId=...&id=...`，移动端会解析其中的流程参数。
-- `FLOW_REFUSE` 在当前移动代码中不是一律只读。它属于可处理模板，满足后端 `handle=true` 等条件时可显示“重新发起”。
-
-## 1. 能力边界：统一消息中心与钉钉的区别
-
-### 1.1 两者不是替代关系
-
-| 维度       | 统一消息中心                             | 钉钉群机器人 / 工作通知                 |
-| ---------- | ---------------------------------------- | --------------------------------------- |
-| 核心定位   | 企业业务消息事实源和处理入口             | 外部触达通道                            |
-| 数据留存   | OAMS 持久化，可查询、分页、筛选          | 依赖钉钉会话展示                        |
-| 状态语义   | 已读、未读、待办、已办                   | 只能证明推送或查看，不能代表业务已完成  |
-| 跨终端     | PC、H5、钉钉内 H5、小程序、App 可复用    | 主要在钉钉客户端                        |
-| 业务处理   | 可进入审批详情或子应用并同步状态         | 点击后仍需进入基座或业务系统            |
-| 检索追踪   | 可按类型、时间、标题和用户追踪           | 容易被聊天流淹没                        |
-| 权限上下文 | 复用基座 token、公司上下文和子应用白名单 | 依赖钉钉 userid、应用凭据和工作通知权限 |
-| 可扩展性   | 可追加泛微、企业微信、WebSocket 等入口   | 每种外部渠道都需要独立适配              |
-
-### 1.2 统一使用的优势
-
-- 一个消息 ID 对应一条事实记录，PC 与移动端看到的是同一状态。
-- 阅读和办理分离，避免“点开钉钉消息就被认为任务已完成”。
-- 消息列表和顶部提醒已复用同一点击路由；外部入口完成策略收敛后也可统一进入同一审批详情或子应用。
-- 钉钉不可用、用户换终端或通知被清理后，消息仍能在消息中心找回。
-- 业务系统只调用 OAMS，不需要分别对接 PC、移动端、钉钉和未来泛微。
-- 模板、终端和消息参数集中配置，项目可按同一验收表回归。
-
-### 1.3 推荐组合
-
-| 场景                               | 推荐推送端                | 原因                                   |
-| ---------------------------------- | ------------------------- | -------------------------------------- |
-| 仅站内通知                         | `pc`                      | 同时进入当前 PC 与移动消息中心         |
-| 华新客户正式消息                   | `pc`，按需追加 `DingTalk` | 不使用个人账号方式；群通道仅作加强触达 |
-| 项目群广播                         | `pc` + `DingTalk`         | 消息中心留痕，同时推送到指定群         |
-| 个人工作通知（仅限允许的其他项目） | `pc` + `DingTalkPersonal` | 消息中心留痕，钉钉加强个人触达         |
-| 仅测试钉钉群通道                   | `DingTalk`                | 只验证通道，不作为正式业务配置         |
-
-正式业务不建议只配置钉钉终端，否则会形成“收到提醒但消息中心无记录入口”的割裂体验。
-
-`DingTalkPersonal` 是选配能力。仅当客户制度允许个人工作通知时才启用，并在启用前确认账号映射；华新客户项目不启用该通道，也不将个人账号映射纳入当前项目验收范围。
+基座处理自己的登录、公司上下文及子应用放行。钉钉工作通知另有应用凭据、接收账号和通道权限。华新客户项目不启用个人账号方式，配置参照[消息模板与推送端](#message-template-setup)。
 
 ## 2. 使用说明：角色分工与标准交付流程
 
@@ -168,7 +119,7 @@
 
 ### 3.3 搜索、筛选、刷新和分页
 
-- 搜索同时匹配标题与内容。
+- 输入关键词后可选择「当前列表」或「全部消息」。全部消息跨分类、跨状态查询，移动端将关键词传给列表接口的 `title` 参数。
 - 日期筛选按消息创建时间传递 `beginDate/endDate`。
 - 下拉刷新同时刷新列表、分类计数和四状态计数。
 - 滚动到底部按 15 条一页继续加载。
@@ -291,7 +242,7 @@ PUT /oams/oaMessage/unStar?id={messageId}
 
 钉钉 token 使用 Redis 缓存和 Redisson 分布式锁，失效时清缓存并重试一次；再次失败后交由 RocketMQ 重试。
 
-当前发送器把 `OaMessage.showUrl` 原样追加为“点击查看详情”，不会自动转换为 `/mbase/relay.html`。如果 PC 使用 `flowHandle?...`、钉钉需要完整移动链接，应扩展发送器按模板和流程参数生成 relay URL，或增加终端专用 `mobile_click_url`；不要为了钉钉把 PC 的 `showUrl` 改成不可加载的地址。
+若使用原样把 `OaMessage.showUrl` 附到正文的发送器，需要在钉钉渠道组装完整链接，并按实际消息类型设置卡片点击地址。站内消息仍按[移动地址契约](#message-routing-mobile)填写。联调要分别查看两端列表响应和钉钉实际发送的 payload。
 
 #### `DingTalk`
 
@@ -453,47 +404,52 @@ messageServiceUtil.updateUserNo(
 
 ## 6. 移动端地址与消息路由契约
 
-### 6.1 两种配置场景，先选对字段
+<a id="message-routing-mobile"></a>
 
-无移动业务页面的纯通知是独立阅读场景：仅非 `FLOW_*`、`type=1` 且 `showUrl` 为 `null`、缺省或空字符串时，列表和顶部轻提醒共用 `c_messageNotification` 居中详情弹窗。不以 PC 地址兜底、不把待办或格式错误的地址降级为纯通知。接口没有区分“有意不配置”和“漏配”的专门字段，业务接入时需确认通知模板语义。
+### 6.1 站内入口按哪个字段跳转
 
-详情按标题、真实分类、完整发布时间及正文分层，内容以纯文本显示，支持长文滚动和原文复制。连续字段、普通段落及后续说明按原文顺序分为“详情信息 / 通知正文 / 补充说明”区块，字段区显示项数。只对明确字段行和已知报警模板字段排版，不按任意逗号切割、不猜测报警级别、不使用 `detailList` 通道参数。
+| 消息或入口 | 实际读取 | 示例 |
+| --- | --- | --- |
+| 纯通知（环保环境质量报警） | 非 `FLOW_*`、`type=1`，`showUrl` 缺省、为 `null` 或空白 | `EP_QUALITY_ALARM_PLUS` 提供 `title/content`，由基座展开正文 |
+| 普通业务通知或待办（环保隐患排查任务） | 非 `FLOW_*`，用消息 `showUrl` | `EP_DANGER_CHECK_TASK` 填 `/mbase/hb/ep/hazard/rectification`，进入任务页面 |
+| 平台审批消息 | `FLOW_*` 优先分流，解析消息 `showUrl` 中的流程参数 | `flowHandle?commentId=234567&id=123456` |
+| 审批详情的「业务页面」 | 审批响应 `flowInstance.mobileBusinessUrl` | `/mbase/sb/purchaseRequest?id=123456` |
+| 普通消息的 PC 地址 | 发送时独立配置 `pcShowUrl`，按实际 PC 查询结果验收 | PC 页面或组件地址 |
 
-短通知按内容实际高度收拢，长通知整体受屏幕高度约束，关闭与操作区固定，中间独立滚动，长标题、字段值和连续编号自动换行；内容溢出时显示滚动提示，滚动到底部后更新提示。切换通知重置滚动位置；窗口尺寸、标读失败重试状态变化后重新测量，关闭或替换后忽略旧测量。验收覆盖超长正文、百项字段、长标题、小屏和横屏，确认内容完整、操作始终可用。
+两类移动业务地址采用 `/mbase/<应用前缀>/<实际移动路由>?<业务参数>`，也可使用当前环境的同源绝对地址。前缀须命中门户已启用的子应用，路由和参数由子应用定义。打到任务列表可按页面契约省略 ID，直达指定单据时要带业务主键。基座进入子应用时注入或覆盖 `portal_token`、`from=portal` 等上下文，并按会话补充 `user_id/companyId`。发送方只填业务参数。
 
-纯通知先展示，既有 `readBatch` 成功后更新阅读状态，失败可重试；已办状态和业务完成接口不参与。迟到回调受账号、公司、关闭和卸载保护；计数刷新失败不视为标读失败。有地址普通通知在导航成功后才调用已读接口；配置错误或导航失败不提前标读，打开待办不标已办。
+环保待办的站内发送示例，保留实际接收人及关联标识，完成任务后按同一关联标识回写已办。钉钉卡片地址另按[钉钉业务直达](#message-dingtalk-entry)生成。
 
-该能力直接使用列表已有消息记录，不新增接口。钉钉外部只提供消息 ID 的正文获取与直达阅读仍需平台按 ID 查询约定接入。
+```json
+{
+  "tempNo": "EP_DANGER_CHECK_TASK",
+  "type": 2,
+  "showUrl": "/mbase/hb/ep/hazard/rectification"
+}
+```
 
-| 场景                                             | 在哪里配置             | 字段                                   | 移动端如何使用                                                                          |
-| ------------------------------------------------ | ---------------------- | -------------------------------------- | --------------------------------------------------------------------------------------- |
-| 纯通知（非 `FLOW_*`，`type=1`）                  | 消息发送代码           | `showUrl` 可空，`title/content` 为正文 | 基座原生风格的居中通知详情，不要求移动业务页面                                          |
-| 普通业务通知或业务待办（非 `FLOW_*`）            | 业务发送消息的代码     | `showUrl`                              | 消息中心直接打开已注册子应用中的移动页面；`type=1/2` 不改变地址字段                     |
-| 审批关联的完整业务页面                           | 发起流程接口的最终请求 | `mobileBusinessUrl`                    | 流程服务持久化，审批详情返回 `flowInstance.mobileBusinessUrl`；用户点击“业务页面”时打开 |
-| 审批任务、审批结果通知（`FLOW_*`）进入基座审批页 | 流程消息生成代码       | `showUrl` 中的流程参数                 | 解析 `id/commentId` 和处理/查看模式；不把这个 `showUrl` 当成完整业务页面地址            |
-| 普通消息的 PC 页面                               | 业务发送消息的代码     | `pcShowUrl`                            | 供 PC 使用，不参与 mbase 普通消息选址；需确认 PC 查询结果的字段映射                     |
+示例为移动列表响应的关键字段。发送时沿用项目 SDK 的 `setTempNo` 和 `setShowUrl`。
 
-普通业务消息**只读取 `showUrl`**。审批“业务页面”**只读取 `flowInstance.mobileBusinessUrl`**，不回退到 PC 的 `businessUrl` 或流程链接的 `returnUrl`。因此错误地附带其它地址字段不会盖过正确配置，也不会把 PC 页面当成移动业务页面打开。
+站内泛微消息按已有代理接入识别。例如 `resourceType=1001` 且 `showUrl=/sp/workflow/flowpage/view/123456` 时，基座用当前环境的 `/weaver/sp/workflow/flowpage/view/123456` 作为免登后的业务目标。该路径不走普通子应用前缀匹配。前提是移动列表能查到这条消息。
 
-两种移动业务地址均须满足：
+如果环保待办只在响应里返回 `mobileBusinessUrl`，核对发消息时是否设置了 `showUrl`。纯通知用上表的正文规则，待办缺地址或普通消息地址格式错误时显示配置诊断。
 
-- 以 `/` 开头的完整子应用路径，或当前基座允许的可信 `http/https` 来源。
-- 路径命中 `src/config/portal-apps.ts` 注册的 `mpPath`；生产接入还需正确启用应用和配置目标平台。
-- 子应用真实实现目标路由，并按页面契约接收业务参数。进入任务列表可以不传 ID；进入特定单据详情则按该页面实际参数名传 ID，不由基座猜测。
+<details>
+<summary>纯通知的正文、标读和验收</summary>
 
-命中后基座注入或覆盖 `portal_token/from=portal/user_id/companyId`。发送方不要手工拼免登凭证，也不要根据标题或模板名推测移动页面。
+列表和顶部提醒共用正文弹窗，从当前消息记录获取标题、分类、发布时间和完整纯文本。连续字段、正文与补充说明保留原文顺序，对明确字段行及已知报警模板字段格式化。弹窗支持复制、长文本换行和独立滚动，短通知随内容收拢，长通知始终保留关闭和操作区。切换消息后回到正文顶部。
 
-### 6.2 后端参考与内部参数边界
+纯通知先展示，`readBatch` 成功后更新已读，失败可重试。计数刷新失败时保留已成功的阅读状态，账号或公司切换后忽略旧回调。有地址的普通通知在导航成功后标读，配置错误或导航失败时保留原状态。打开待办后仍需办理才会变成已办。
 
-后端 Java 参考、环保项目路由常量及流程发起伪代码集中在 [集成文档：普通消息与审批业务页面的后端配置](./integration#message-publish)。接入普通消息无需给 OAMS 新增 `returnUrl` 或 `mobileBusinessUrl` 字段。
+验收覆盖长标题、超长正文、百项字段、小屏、横屏和标读失败重试。钉钉外部纯通知直达现阶段定位到列表，具体通知由用户点开阅读。
 
-`mobileBusinessUrl` 属于**发起流程入参**，不是普通消息列表的地址字段。业务服务只收到业务 ID 时，应由业务服务查询记录并组装移动地址，写入最终发给流程服务的请求；流程服务必须持久化并在审批详情响应中返回它。审批页面收到地址后才显示“业务页面”入口；只有 PC `businessUrl` 时不显示该入口，审批本身仍可在基座办理。
+</details>
 
-`returnUrl` 是现有基座 FLOW 深链、静态中转和审批返回导航的**内部传递参数**。链接生成方按既有协议编码透传已配置的移动地址，不要求业务方在普通消息或发起流程接口额外配置一个 `returnUrl`。内部导航协议和旧钉钉流程入口继续透传该参数；`returnUrl` 不作为审批“业务页面”按钮的候选地址。
+### 6.2 发起流程地址、返回参数和 PC 地址
 
-“从 views 目录开始的详情 vue 地址”不适合描述普通消息的移动 `showUrl`。移动地址应是 `/mbase/<应用>/<实际移动页面路由>`；PC 地址应按当前 PC 项目的真实菜单/组件契约另行配置。
-
-PC 双端验收需特别检查：后端参考 Builder 配置了 `pcShowUrl`，而当前 `wl-ui-public` 展示逻辑读取的是 PC 查询结果中的 `showUrl`。本工作区未提供 OAMS/SDK 的字段映射源码，不能仅凭 Builder 有 `setPcShowUrl` 就认定 PC 已完成映射；需在项目实际 SDK/服务端确认 PC 结果使用 PC 地址，mbase 结果的 `showUrl` 使用移动地址。
+- `mobileBusinessUrl` 写入最终发给流程服务的发起请求，由流程服务持久化，审批详情返回 `flowInstance.mobileBusinessUrl`。只有 PC 的 `businessUrl` 时，基座审批仍可办理，完整移动业务页入口需要补齐移动地址。后端示例见[集成文档](./integration#message-publish)。
+- `returnUrl` 供存量流程深链和基座内部导航透传，沿用原有编码及校验。普通消息发送和流程发起仍使用各自的地址字段。审批「业务页面」取流程实例地址。
+- 普通消息的移动 `showUrl` 使用公开路由。PC 地址按真实菜单或组件契约设置 `pcShowUrl`。部分 PC 客户端读取查询响应中的 `showUrl`，联调时应验证平台是否完成两端字段映射。
 
 ### 6.3 新增子应用
 
@@ -506,6 +462,19 @@ PC 双端验收需特别检查：后端参考 Builder 配置了 `pcShowUrl`，�
 5. 分别验收普通消息 `showUrl`、审批业务页面 `mobileBusinessUrl`，以及钉钉 FLOW 深链/`redirect_url`；内部 `returnUrl` 的透传和返回行为也应回归。
 
 只改 `portal-apps.ts` 不改 `relay.html` 时，基座内部可打开，钉钉静态中转页仍会拦截。
+
+<a id="message-route-history"></a>
+
+### 6.4 子应用独立部署时的域名映射与刷新
+
+运维配置的目标是让门户域名上的 `/mbase/<应用前缀>/...` 返回**该子应用**。例如设备站点可以单独部署，门户用户访问和消息配置仍统一使用 `https://ytiop-sit.walsin.com.cn/mbase/sb/...`。
+
+1. 在门户网关将 `/mbase/sb/` 映射到设备站点。同机可用静态路径，独立域名可用反向代理。浏览器继续使用门户域名和应用前缀，保留路径和查询参数。若返回 `302` 把浏览器送去独立子域名，基座与钉钉的同源校验、免登传递和容器内加载都可能受影响。
+2. 子应用的构建资源基路径、Router history base 与公开前缀对齐。直接访问或刷新 `/mbase/sb/purchaseRequest?id=123456` 时，网关回退到设备应用自己的 `/mbase/sb/index.html`。按部署确认静态资源和 API 的匹配规则，避免把资源或接口错误包装成页面 HTML。
+3. 检查首次响应、最终地址和 HTML 的脚本路径。首页和详情应加载同一个设备应用入口，脚本资源应来自 `/mbase/sb/assets/...`。看到 HTTP 200 但引用的是 PC 门户资源，仍要修网关。设备应用 HTML 正确但显示「页面丢失」时，继续查 Vue Router 和参数。
+4. 最后从消息中心容器打开。子应用若有 `Content-Security-Policy` 的 `frame-ancestors` 或 `X-Frame-Options` 限制，按部署策略允许门户嵌入，并用真实用户确认免登、公司和单据权限。参考[基座部署示例](./integration#105-nginx-配置示例)和 [Vue Router History 模式](https://router.vuejs.org/guide/essentials/history-mode.html)。
+
+**设备现场现象**。SIT 早期直达设备深链时，网关返回了 PC 门户的 HTML，钉钉容器随后进入 Microsoft 登录并报 `ERR_BLOCKED_BY_RESPONSE`。运维修正回退后，旧 `.vue` 地址已经可以加载设备应用资源，但设备应用仍显示「页面丢失」。前者查网关回退，后者查审批实例保存的地址和设备路由。正确配置见[设备案例](#message-route-device-example)。
 
 ## 7. FLOW 审批消息
 
@@ -643,41 +612,26 @@ OAMS 审批消息 showUrl
 
 流程模板或发起逻辑调整后只自然影响新流程。历史实例缺少的 `params/mobileBusinessUrl` 不会自动补齐，应使用新发起实例验收；如必须支持历史记录，由流程或业务服务端制定受控的数据补齐方案。
 
-#### 7.3.4 联调与问题归属
+<a id="message-route-device-example"></a>
 
-处理模式检查：
+#### 7.3.4 设备请购案例与审批联调
 
-```http
-GET /flow/flowComment/getFlowCommentInfo?id={instanceId}&commentId={commentId}
-```
+设备子应用在 `FlowRoutes` 中把 `purchaseRequest.vue` 注册为 `/purchaseRequest`，把 `purchasePlan.vue` 注册为 `/purchasePlan`。以 `/mbase/sb/` 为部署前缀，业务后端按下表写入发起流程请求。示例中的 `123456` 代表设备单据主键。
 
-只读模式检查：
+| 场景 | 错误写法 | `mobileBusinessUrl` 写法 |
+| --- | --- | --- |
+| 备件请购单 | `/mbase/sb/flow/detail/Business/purchaseRequest.vue?id=123456` | `/mbase/sb/purchaseRequest?id=123456` |
+| 备件请购计划 | `/mbase/sb/flow/detail/Business/purchasePlan.vue?id=123456` | `/mbase/sb/purchasePlan?id=123456` |
 
-```http
-GET /flow/flowComment/getFlowInfo?instanceId={instanceId}
-```
+路由中的 `component` 指向源码文件，公开 URL 由路由的 `path` 和部署前缀组成。该设备组件的直接挂载还需把 `route.query.id` 映射给组件读取的 `data.id`，或由组件自己读取查询参数。能进入组件但单据没加载时，检查页面请求是否实际拿到了业务主键。
 
-联调时必须检查响应中的：
+处理模式用 `GET /flow/flowComment/getFlowCommentInfo?id={instanceId}&commentId={commentId}`，只读模式用 `GET /flow/flowComment/getFlowInfo?instanceId={instanceId}`。对新发起实例，依次核对：
 
-```text
-flowInstance.businessId
-flowInstance.businessUrl
-flowInstance.mobileBusinessUrl
-paramTemplate
-params
-```
+1. 消息 `showUrl` 的流程实例 ID 和待办 ID 能进入正确审批详情。
+2. 最终发起请求与审批响应的 `flowInstance.mobileBusinessUrl` 一致，`flowInstance.businessUrl` 保留 PC 地址。旧审批实例若仍返回旧路径，由业务或流程服务检查历史记录。
+3. `paramTemplate` 与 `params` 含同名参数，摘要显示预期值。完整业务页使用 `flowInstance.businessId` 对应的业务单据，验证路由、鉴权和容器返回。
 
-| 现象                                       | 优先检查                                                       | 归属判断                         |
-| ------------------------------------------ | -------------------------------------------------------------- | -------------------------------- |
-| 审批消息无法进入审批详情                   | 消息 `showUrl` 中的 `id/commentId`                             | 消息或流程通知配置               |
-| 摘要字段显示 `-`                           | `paramTemplate.code` 是否能在 `params` 中找到同编码非空值      | 流程模板或发起端传参             |
-| 没有“业务页面”按钮                         | `flowInstance.mobileBusinessUrl` 是否为空                      | 流程发起端或流程服务持久化       |
-| 有“业务页面”按钮但打开失败                 | 地址格式、可信来源及已注册 `mpPath`，展开 `?` 查看具体失败环节 | 地址格式、子应用注册或流程返回值 |
-| 打开后 404                                 | 子应用是否真实实现对应路由                                     | 子应用                           |
-| 打开后空白或 403                           | token、公司上下文和流程参与人只读权限                          | 子应用及其业务后端               |
-| 接口已返回完整合法数据但基座仍未展示或跳转 | 保存接口响应和复现步骤                                         | 基座                             |
-
-配置诊断会区分字段缺失、类型、格式、来源和应用前缀，并说明配置位置。仅凭审批响应字段缺失，基座不能断定是发起请求漏传还是流程服务漏存/漏返回；应按“最终发起请求 → 持久化 → 审批响应”核查。
+其他审批异常按[跳转排障表](#message-troubleshooting)检查。
 
 ### 7.4 处理按钮的真实判断
 
@@ -739,64 +693,88 @@ H5/钉钉内嵌需在可信 `mobileBusinessUrl` 加入唯一 `portal_embed=appro
 
 ## 8. 钉钉消息直达
 
+<a id="message-dingtalk-entry"></a>
+
 ### 8.1 普通业务消息
 
-标准中转地址：
+先确定钉钉通知点击后是进消息列表，还是直接打开业务。下面的完整中转链接以 SIT 为例。分类 `1` 和 `2` 使用该部署的业务分类键，其他环境按实际字典核对。
+
+| 场景 | `/mbase/relay.html` 参数 | 钉钉点击结果 |
+| --- | --- | --- |
+| 纯通知，只定位消息中心 | `target=message&resourceType=1&messageType=1` | 通用业务 → 未读，用户在列表点开正文 |
+| 有页面的普通业务通知 | `redirect_url=<编码后的子应用完整URL>&resourceType=1&messageType=1` | 打开业务页，关闭回通用业务 → 未读 |
+| 环保隐患排查任务 | `redirect_url=<编码后的子应用完整URL>&resourceType=1&messageType=2` | 打开环保任务页面，关闭回通用业务 → 待办 |
+
+纯通知的完整中转链接：
 
 ```text
-https://{domain}/mbase/relay.html
-  ?redirect_url={encodeURIComponent(同源且已注册的子应用完整URL)}
+https://ytiop-sit.walsin.com.cn/mbase/relay.html?target=message&resourceType=1&messageType=1
 ```
 
-链路：
+环保待办的完整中转链接：
 
 ```text
-钉钉通知
-  -> /mbase/relay.html
-  -> 校验同源、http(s)、APP_PATHS
-  -> /mbase/?redirect_url=...
-  -> 钉钉免登 / token 校验 / 公司加载
-  -> dingtalk-redirect
-  -> 子应用 webview
+https://ytiop-sit.walsin.com.cn/mbase/relay.html?redirect_url=https%3A%2F%2Fytiop-sit.walsin.com.cn%2Fmbase%2Fhb%2Fep%2Fhazard%2Frectification&resourceType=1&messageType=2
 ```
+
+**现场例子**。钉钉纯文本正文里显示了 `/mbase/hb/ep/hazard/rectification`，点击无跳转。保留站内 `showUrl`，在钉钉侧使用可点击的卡片并把中转链接或钉钉深链放进该类型的点击地址字段。例如使用钉钉 `link` 消息时填写 `msg.link.messageUrl`。验收以实际送达卡片的点击地址为准。将 `/mbase/pages/message/index` 放进中转页 `redirect_url` 会被当成子应用目标校验，应用前缀匹配失败，最终回工作台。进消息中心使用上面的 `target=message`。
 
 ### 8.2 `FLOW_COMMENTS`
 
-标准地址：
+**平台审批待办**的完整 SIT 中转链接，三个 ID 均为示例值：
 
 ```text
-https://{domain}/mbase/relay.html
-  ?target=flow
-  &provider=platform
-  &templateCode=FLOW_COMMENTS
-  &id={flowInstanceId}
-  &commentId={flowCommentId}
-  &messageId={oaMessageId}
-  &returnUrl={encodeURIComponent(移动业务URL)}
+https://ytiop-sit.walsin.com.cn/mbase/relay.html?target=flow&provider=platform&templateCode=FLOW_COMMENTS&id=123456&commentId=234567&messageId=345678&resourceType=2&messageType=2
 ```
 
-参数说明：
+| 参数 | 用途 |
+| --- | --- |
+| `target=flow`、`provider=platform` | 明确基座流程入口和提供方。结果通知按模板用实例 ID 只读查看 |
+| `templateCode` | 流程模板编码。待办用 `FLOW_COMMENTS` |
+| `id`、`commentId` | 分别是流程实例 ID、当前待办 ID。处理模式均须提供 |
+| `messageId` | 推荐提供，用于关联 OAMS 消息 |
+| `returnUrl`、`businessType` | 存量链接按[安全域过渡规则](#message-dingtalk-legacy)保留，按需编码透传原业务地址 |
 
-| 参数                | 是否必需     | 用途                       |
-| ------------------- | ------------ | -------------------------- |
-| `target=flow`       | 推荐         | 明确进入 FLOW 解析         |
-| `provider=platform` | 推荐         | 审批提供方，预留泛微       |
-| `templateCode`      | 必需         | 模板策略                   |
-| `id`                | 处理模式必需 | 流程实例 ID                |
-| `commentId`         | 处理模式必需 | 审批意见 ID                |
-| `messageId`         | 推荐         | 消息追踪和后续状态联动     |
-| `returnUrl`         | 按场景       | 驳回后或非标准通知跳业务页 |
-| `businessType`      | 仅兼容       | 当前安全域 `101` 过渡判断  |
+审批详情中配置完整移动业务页仍以 `flowInstance.mobileBusinessUrl` 为准。中转页交由基座统一处理流程分流和参数校验。
 
-### 8.3 外部与内部门户入口
+### 8.3 钉钉外层协议、编码与返回位置
 
-`relay.html` 将所有 `FLOW_*` 交回 SPA，除 §8.4 安全域兼容外，流程参数完整时统一进入基座审批详情；结果通知固定按实例只读查看。静态页不再单独维护模板分流规则，仍校验普通业务地址的同源与注册路径。
+已配置钉钉企业内部 H5 微应用深链的渠道，在上述 HTTPS 中转链接外包一层 `dingtalk://`。钉钉外层使用 `redirect_url`，其值是整个中转链接。 `target=message`、`target=flow` 和分类、状态参数由 mbase 的 `relay.html` 解释。企业 ID、微应用 ID 和门户域名须对应实际环境。参考[钉钉 API 的工作通知跳转协议](https://dingtalk.apifox.cn/doc-3549820)。
 
-外部通知先建立消息中心页面栈，再打开目标；门户返回及容器关闭回到对应分类 / 状态，返回时重取列表。普通业务链接在 `redirect_url` 外附加 `resourceType`、`messageType=1/2`，可选 `messageStatus=unread/read/todo/done`；无业务页通知使用 `target=message` 直接打开列表。消息字段和新链接示例统一见[集成文档第 4 章](./integration#messages)。
+```js
+function buildDingTalkTaskLink(corpId, agentId) {
+  const origin = 'https://ytiop-sit.walsin.com.cn'
+  const business = new URL('/mbase/hb/ep/hazard/rectification', origin)
+  const relay = new URL('/mbase/relay.html', origin)
+  relay.searchParams.set('redirect_url', business.href)
+  relay.searchParams.set('resourceType', '1')
+  relay.searchParams.set('messageType', '2')
 
-旧 FLOW 未指定元数据时兼容分类 `2`，`FLOW_COMMENTS/FLOW_REFUSE` 回待办，其他模板回未读；普通旧链接回“全部 / 未读”。显式分类必须存在于部署字典，否则回“全部”。流程 `businessType` 不参与分类推断。列表内打开保留原搜索 / 日期筛选，外部进入清除旧筛选；返回上下文仅选择列表，不改变权限和办理状态。
+  return 'dingtalk://dingtalkclient/action/openapp?' + new URLSearchParams({
+    corpid: corpId,
+    container_type: 'work_platform',
+    app_id: '0_' + agentId,
+    redirect_type: 'jump',
+    redirect_url: relay.href,
+  }).toString()
+}
+```
 
-页面刷新丢失导航栈或返回失败时仍恢复消息中心；切换账号 / 公司后旧回调停止导航和筛选回写。门户的返回和关闭不替代钉钉原生关闭微应用。当前尚无普通通知按 ID 查询接口，`target=message` 只定位列表，不自动打开某条正文。
+`URLSearchParams` 接收原始值并负责当前层编码。查看最终深链时，解析外层一次应得到 HTTPS 中转地址，再解析中转页的 `redirect_url` 一次应得到原始业务地址。外层中的 `%25` 可以来自已编码的内层参数。若外层解析一次后仍只得到 `https%3A%2F%2F...`，检查是否重复编码了同一层。
+
+**返回位置**。中转页校验同源业务地址及 `APP_PATHS`。免登和公司加载成功后，基座先建立消息列表，再打开业务页或审批。使用门户返回或关闭业务容器，回到对应分类和状态并重取列表。从站内打开保留原搜索与日期筛选。外部链接进入时按链接定位并使用新的筛选上下文。刷新丢失导航栈时基座按上下文恢复消息中心，切换账号或公司后停止旧导航。钉钉原生「×」关闭整个微应用。
+
+| 中转参数 | 选中规则 |
+| --- | --- |
+| `resourceType` | 当前部署的字典 `strKey`。不在字典时回「全部」。流程域的 `businessType` 不参与分类 |
+| `messageType=1` | 通知，默认「未读」，`messageStatus` 可选 `unread/read` |
+| `messageType=2` | 待办，默认「待办」，`messageStatus` 可选 `todo/done` |
+| 未传有效 `messageType` | 可使用任一有效 `messageStatus`。缺有效状态时按旧链接规则定位 |
+| 旧链接未传定位参数 | 普通链接回「全部 → 未读」。旧流程默认审批分类 `2`，`FLOW_COMMENTS/FLOW_REFUSE` 回待办，其余回未读 |
+
+纯通知的 `target=message` 进入列表。当前外部入口没有普通通知按 ID 自动打开正文的查询契约。站内和外部入口的完整集成要点见[基座集成文档](./integration#messages)。
+
+<a id="message-dingtalk-legacy"></a>
 
 ### 8.4 当前安全域过渡
 
@@ -805,7 +783,7 @@ https://{domain}/mbase/relay.html
 | `FLOW_COMMENTS&businessType=101` | `/mbase/aq/message?tab=todo` |
 | `FLOW_REFUSE&businessType=101`   | `/mbase/aq/ehs/work-license` |
 
-外部安全域链接继续保持上表原有优先级，仅补齐消息中心返回位置；不因参数完整就在本轮切换既有业务办理入口。其它历史非 `FLOW_COMMENTS` 链接缺流程参数时保留原 `returnUrl` 业务入口。不得将过渡规则复制到其它业务域；业务迁移并完成 UAT 后再删除。
+外部安全域链接优先按上表打开，门户返回仍回消息中心对应页签。其它历史非 `FLOW_COMMENTS` 链接缺流程参数时沿用原 `returnUrl`。该规则仅适用于存量链接。
 
 ## 9. 架构与代码职责
 
@@ -826,8 +804,9 @@ OAMS
       ├─ DingTalk
       └─ WeCom
 
-前台轻量计数轮询
-  -> FLOW 新消息候选
+基座前台轮询
+  -> 独立查询计数、未读通知及未处理待办
+  -> 消息 ID 去重
   -> 顶部提醒
   -> 复用 message-router
 ```
@@ -985,7 +964,8 @@ OAMS
 6. `FLOW_COMMENTS` 缺 `id/commentId` 时显示模板配置错误。
 7. 仅对允许并启用个人通道的项目，验证钉钉工作通知接收人与内部账号映射；华新客户跳过此项。
 8. token 失效时服务端刷新并重试一次。
-9. 钉钉送达但消息中心不存在时，检查模板是否漏选 `pc`。
+9. 钉钉送达但消息中心查不到时，用目标账号和公司检查 `listMy?searchPc=false` 的移动投递结果。
+10. 分别用纯通知、普通业务待办、审批待办验收。记录首次点击位置及业务容器关闭后的分类和页签，再与站内入口对照。
 
 ### 10.7 设备矩阵
 
@@ -1017,7 +997,7 @@ OAMS
 4. AppKey、AppSecret、AgentId 或 Webhook 是否有效。
 5. 仅在项目允许并启用个人通道时，检查 `userNo` 是否等于钉钉 userid；不一致时检查服务端账号映射。
 6. 钉钉接口返回的 `errcode/errmsg`。
-7. `showUrl` 是否已经是可在钉钉中打开的完整 relay URL；当前发送器不会自动包装。
+7. 若已送达但点不开，查看实际钉钉 payload 的消息类型和点击地址，按[钉钉中转示例](#message-dingtalk-entry)核对。站内 `showUrl` 仍使用移动业务地址。
 
 ### 11.3 消息打开后仍是待办
 
@@ -1029,46 +1009,36 @@ finish(relativeId, relativeType)
 
 才会变为已办。继续检查发送与完成使用的 `relativeId/relativeType` 是否一致。
 
-### 11.4 点击消息提示配置错误
+<a id="message-troubleshooting"></a>
 
-FLOW：
+### 11.4 跳转失败，按现象定位
 
-- 检查 `tempNo` 是否以 `FLOW_` 开头。
-- 检查 `showUrl` 或消息参数是否含 `id`。
-- 处理模式检查 `commentId`。
-- 检查流程实例和 comment 是否属于当前用户。
+先保存同一条消息的 `id/tempNo/type/resourceType/showUrl`，注明环境、入口和点击现象。审批业务页再保存响应中的 `flowInstance.mobileBusinessUrl`，钉钉入口另取实际卡片 URL。分享时使用脱敏值。
 
-普通业务：
+| 看到什么 | 查哪里 | 处理 |
+| --- | --- | --- |
+| 钉钉卡片不能点击，正文只有相对路径 | 平台下发的消息类型和卡片点击字段 | 配好可点击卡片，用 HTTPS 中转链接或钉钉微应用深链 |
+| 钉钉点开只到工作台 | 两层 URL 各解析一次，检查当前环境实际发布的 `relay.html`、微应用 ID 和内层参数 | 进列表写 `target=message`。直达业务写同源的子应用完整地址。仅 SIT 验证成功时，单独检查 UAT 发布版本 |
+| 站内环保待办报缺地址或前缀不匹配 | `listMy` 响应的 `showUrl`，以及门户应用注册 | 用 `/mbase/hb/ep/hazard/rectification`。只配 `mobileBusinessUrl` 或只填门户根地址都无法让普通待办打开子应用 |
+| FLOW 消息进不了审批 | `tempNo`、流程实例 ID、待办 ID 和用户权限 | 办理需 `id/commentId`，列表点击的待办 ID 优先取 `relativeId`，其次取 `showUrl`。查看需实例 ID |
+| 审批页有摘要但缺某个值 | 对比 `paramTemplate.code` 与 `params` | 发起流程时按模板补齐实际值 |
+| 审批页没有「业务页面」 | 最终发起请求、流程存储、审批详情响应 | 用新实例确认 `flowInstance.mobileBusinessUrl` 已返回。有地址仍打不开时，按弹窗检查类型、来源和前缀 |
+| 容器进入 PC 或 Microsoft 登录页 | 子应用深链 HTTP 响应、重定向链、HTML 脚本路径 | 优先确认网关有没有回退到 PC 门户或送到独立域名，再检查真实登录和嵌入策略 |
+| 容器显示了设备应用，但提示「页面丢失」 | 子应用的真实路由和当前发布包 | 使用 `/mbase/sb/purchaseRequest?id=...` 或 `/mbase/sb/purchasePlan?id=...`，核对新审批响应是否还保留源码文件路径 |
+| 业务页已进入，单据为空或接口 403 | 路由参数到组件的传递、首个业务请求、公司及访问权限 | 查页面是否收到业务主键，核对 token、公司和流程参与人只读权限 |
+| 输入正确地址、单独打开也正常，但容器失败 | 基座注册前缀、实际部署环境、iframe 策略和认证跳转 | 先检查普通链接与钉钉放行是否一致，确认子应用允许嵌入。合法数据与地址仍不生效时，把脱敏材料交给基座维护方 |
 
-- 普通业务通知/待办检查发送代码和消息响应中的 `showUrl`。
-- 审批业务页面检查发起流程的 `mobileBusinessUrl` 及审批响应 `flowInstance.mobileBusinessUrl`。
-- 地址是否同源。
-- 路径是否命中 `portal-apps.ts` 的 `mpPath`。
-- 钉钉入口是否也加入 `relay.html` 的 `APP_PATHS`。
-
-消息中心、顶部消息提醒和审批详情共用配置错误弹窗，直接显示原因、读取字段、脱敏地址和检查动作。点击「排查详情」查看失败环节、配置位置和示例。钉钉流程入口使用同一诊断规则生成原生提示。具体场景见[集成文档的排查表](./integration#message-troubleshooting)。
-
-说明按实际入口区分字段缺失/类型不符、地址格式、来源校验、运行域名和应用前缀匹配，并标出实际使用的字段。普通消息标明配置位置为 `OaMessageBuilder.setShowUrl(showUrl)`；审批业务页面标明配置位置为发起流程入参 `mobileBusinessUrl`，实际读取 `flowInstance.mobileBusinessUrl`。内部 FLOW 链接参数 `returnUrl` 的提示单独说明透传来源，不要求普通消息新增字段。
-
-业务地址示例从当前 `PORTAL_APPS` 的 `mpPath` 生成，不根据模板名称、消息分类、`appCode/domainCode` 猜测所属子应用。例如注册前缀为 `/mbase/hb/` 时，格式示例为：
-
-```text
-/mbase/hb/<真实移动页面路由>?<业务参数名>=<业务参数值>
-```
-
-尖括号里的内容必须由子应用替换成真实配置；仅加前缀不能证明原 PC 页面能在移动端打开。来源和前缀匹配也不能证明内部路由存在、业务参数有效或用户有权限。基座不自动修改地址，不主动访问子应用探测页面，不为诊断触发跳转、加载公司或改变消息状态；消息点击原有的已读处理保持不变。
-
-`FLOW_*` 参数错误按当前处理/查看模式给示例：处理模式要求 `id/commentId`，消息列表的 `commentId` 优先取 `relativeId`，其次取 `showUrl` 查询参数；查看模式只要求 `id`。弹窗和复制信息保留用于定位的地址路径，隐藏查询串、片段及 URL 用户信息。
+基座配置错误弹窗展示原因、实际读取字段、脱敏路径和检查动作。「排查详情」区分字段缺失、类型、格式、来源、前缀及相关流程参数。复制信息会隐藏查询串、片段和 URL 用户信息。能通过来源和前缀校验，只代表基座接受这个目标，接下来仍要验收网关、路由、参数和权限。
 
 ### 11.5 顶部提醒不弹
 
-1. 当前是否第一次启动；第一次只建基线。
+1. 是否已完成该类消息的首次成功查询。未读通知和未处理待办分别建立历史基线。
 2. 是否关闭本设备弹层、处于 22:00 - 08:00 免打扰，或关闭了对应应用提醒。
 3. 用户是否已登录且非访客。
-4. 应用是否在前台、页面是否可见。
+4. 应用是否在前台且已联网。回到前台或重新联网后，基座合并触发一次补查。
 5. 当前是否正位于消息中心。
 6. 消息 ID 是否已进入本机去重集合。
-7. 等待当前 60/90/180 秒轮询周期。
+7. 核对 60/90/180 秒轮询周期及两类候选请求的响应。计数失败时也会查询候选，单类失败时另一类继续处理。
 
 普通业务与 FLOW 共用提醒服务。还应检查消息是否进入未读通知或未处理待办的前 5 条候选；超出轻量轮询窗口或被置顶遮挡时，需到消息中心查阅，后续通过平台增量事件补齐。
 
@@ -1078,6 +1048,8 @@ FLOW：
 - 移动端普通业务要求同源、以 `/` 开头且匹配已注册子应用。
 - FLOW 的 `flowHandle/flowViewer` 可以由移动端专门解析，普通业务组件名不可以。
 - 普通业务在 `showUrl` 填完整移动地址，并独立配置 PC 地址；审批业务页面在发起流程时填 `mobileBusinessUrl`，不要增加按标题猜页面的前端硬编码。
+
+<a id="message-api-reference"></a>
 
 ## 12. 接口附录
 
@@ -1129,6 +1101,12 @@ PUT  /oams/oaMessage/unStar?id={messageId}
 
 服务端提供 `finishBatch`，但当前移动消息页不把“打开待办”作为完成动作。移动 API 中虽有 `/removeBatch` 封装，当前服务端未提供对应接口，且当前页面未使用。
 
+泛微登录凭证（站内泛微流程入口）：
+
+```http
+POST /oams/fanweiOa/token
+```
+
 ### 12.2 业务发送与生命周期
 
 ```http
@@ -1153,6 +1131,7 @@ POST /flow/flowInstanceCommentTalk/cancelTalk?commentId={commentId}
 POST /flow/flowInstanceCommentTalk/commitTalk
 POST /flow/flowInstance/addSignature
 PUT  /flow/flowComment/relay
+DELETE /flow/flowInstance/drop?flowId={instanceId}
 GET  /hrms/user/list?strNameOrAccount={keyword}&size=20
 ```
 
