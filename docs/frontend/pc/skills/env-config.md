@@ -29,7 +29,7 @@ description: "📦 来源：@agile-team/wl-skills-kit → .wl-skills/skills/ops/
 ```text
 wls_env_scan（扫描当前配置）
        ↓
-识别非标准项（硬编码 IP / 旧 172 地址 / 混乱前缀）
+识别非标准项（硬编码 IP / 旧网关地址 / 混乱前缀）
        ↓
 ENV_CONFIG_*.md 报告（dry-run，不修改文件）
        ↓
@@ -40,7 +40,7 @@ ENV_CONFIG_*.md 报告（dry-run，不修改文件）
 
 ## 触发词
 
-`环境配置` / `前端环境标准化` / `切环境` / `baseURL` / `/api` / `sit-api` / `uat-api` / `prod-api` / `172迁移` / `客户迁移` / `华新环境` / `五套环境`
+`环境配置` / `前端环境标准化` / `切环境` / `baseURL` / `/api` / `sit-api` / `uat-api` / `prod-api` / `地址迁移` / `客户迁移` / `目标环境` / `五套环境`
 
 ---
 
@@ -56,12 +56,12 @@ ENV_CONFIG_*.md 报告（dry-run，不修改文件）
 ### 场景 1：客户环境迁移
 
 ```text
-用户："我们要把项目从旧的 172.28.99.172 迁移到华新的域名环境"
+用户："我们要把项目从旧网关迁移到新的项目域名"
   → AI 触发 env-config
   → wls_env_scan 扫描 .env / vite.config.ts
-  → 识别 172 硬编码 + 非标准前缀
+  → 识别 硬编码地址 + 非标准前缀
   → 输出 ENV_CONFIG 报告（dry-run）
-  → 用户确认 → wls_env_apply 写入华新域名 + 标准前缀
+  → 用户确认 → wls_env_apply 写入目标域名 + 标准前缀
 ```
 
 ### 场景 2：环境前缀标准化

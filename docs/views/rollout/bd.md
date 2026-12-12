@@ -1,17 +1,10 @@
 ---
-description: "文档用途：项目组会宣贯、各服务接入执行、存量代码整改和后续验收依据适用对象：项目负责人、后端负责人、后端开发、DBA、运维及相关协作人员工程载体：@agile-team/wl-…"
+description: 后端团队核对服务接入、接口契约、配置与数据库变更。
 ---
 
 # 后端开发规范落地宣贯文档（多项目集群管控方案）
 
-> 文档用途：项目组会宣贯、各服务接入执行、存量代码整改和后续验收依据
-> 适用对象：项目负责人、后端负责人、后端开发、DBA、运维及相关协作人员
-> 工程载体：`@agile-team/wl-skills-bd`
-> 工程目录：`D:\office-project\wl\wl-skills-bd`
-> 上游协作：`wl-skills-design`（需求与数据库/接口设计产出物）· `wl-skills-kit`（前端 api.md 契约）
-> 下游协作：`wl-skills-test`（消费 `wl-contract.json` 与 ServiceTest 执行深度接口测试）
-> 运行要求：包 CLI 需 Node.js ≥ 22；目标工程基线 Java 8 + Spring Boot 2 + jh4j-cloud 3.1
-> 当前核对版本：`0.42.0`（2026-10-21）
+后端团队核对服务接入、接口契约、配置与数据库变更。具体用法见[后端接入指南](/backend/skills/usage-guide)。下文的版本演进用于说明历史变化，执行时以项目安装版本为准。
 
 ---
 
@@ -217,7 +210,7 @@ L6  人工卡口      DDL 与数据、权限发布、环境部署、破坏性 AP
 wl-skills-bd config init   --project wl-sale --module sale --port 10000 --db-cluster cx --json
 wl-skills-bd config doctor            # L0~L8 静态体检
 wl-skills-bd config doctor --probe    # + DB/Redis/Nacos TCP 连通性探测
-wl-skills-bd config migrate --to huaxin --apply --plan-hash <hash> --confirm
+wl-skills-bd config migrate --to demo --plan  # 将 demo 换成目标配置名，先查看迁移计划
 wl-skills-bd troubleshoot "Communications link failure"
 ```
 
@@ -564,7 +557,7 @@ wl-skills-bd context plan  --module order --task "增加订单创建接口" --ke
 # 配置与环境
 wl-skills-bd config init   --project wl-sale --module sale --port 10000 --db-cluster cx --json
 wl-skills-bd config doctor [--probe]
-wl-skills-bd config migrate --to huaxin --apply --plan-hash <hash> --confirm
+wl-skills-bd config migrate --to demo --plan  # 将 demo 换成目标配置名，先查看迁移计划
 wl-skills-bd troubleshoot "Communications link failure"
 
 # 数据库治理

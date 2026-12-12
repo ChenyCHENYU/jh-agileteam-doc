@@ -1,3 +1,7 @@
+---
+outline: 2
+---
+
 # 移动端消息中心使用与架构说明
 
 > 📦 来源：`wl-mbase` 仓库 `docs/移动端消息中心使用与架构说明.md`。
@@ -37,11 +41,11 @@
 | 场景 | 推荐配置 |
 | --- | --- |
 | 仅站内投递 | 按平台约定配置站内终端 `pc`，用两端列表确认终端可见性 |
-| 华新正式消息、项目群广播 | 站内留痕，按需追加 `DingTalk` 群机器人通道 |
+| 项目正式消息、项目群广播 | 站内留痕，按需追加 `DingTalk` 群机器人通道 |
 | 其他项目允许个人工作通知 | 站内留痕，按项目要求追加 `DingTalkPersonal` 并确认账号映射 |
 | 仅验证钉钉群配置 | 单独使用 `DingTalk`，用于验证群机器人通道 |
 
-基座处理自己的登录、公司上下文及子应用放行。钉钉工作通知另有应用凭据、接收账号和通道权限。华新客户项目不启用个人账号方式，配置参照[消息模板与推送端](#message-template-setup)。
+基座处理自己的登录、公司上下文及子应用放行。钉钉工作通知另有应用凭据、接收账号和通道权限。示例项目不启用个人账号方式，配置参照[消息模板与推送端](#message-template-setup)。
 
 ## 2. 使用说明：角色分工与标准交付流程
 
@@ -226,7 +230,7 @@ PUT /oams/oaMessage/unStar?id={messageId}
 
 用途：通过钉钉企业内部应用向个人发送工作通知。
 
-华新客户不允许个人账号方式，因此当前项目不启用、不配置也不验收该通道。以下说明仅供其他明确允许个人工作通知的项目按需使用。
+示例项目禁用个人账号通知，使用群机器人通道。以下说明仅供其他明确允许个人工作通知的项目按需使用。
 
 当前发送器读取：
 
@@ -467,7 +471,7 @@ messageServiceUtil.updateUserNo(
 
 ### 6.4 子应用独立部署时的域名映射与刷新
 
-运维配置的目标是让门户域名上的 `/mbase/<应用前缀>/...` 返回**该子应用**。例如设备站点可以单独部署，门户用户访问和消息配置仍统一使用 `https://ytiop-sit.walsin.com.cn/mbase/sb/...`。
+运维配置的目标是让门户域名上的 `/mbase/<应用前缀>/...` 返回**该子应用**。例如设备站点可以单独部署，门户用户访问和消息配置仍统一使用 `https://mobile-sit.example.com/mbase/sb/...`。
 
 1. 在门户网关将 `/mbase/sb/` 映射到设备站点。同机可用静态路径，独立域名可用反向代理。浏览器继续使用门户域名和应用前缀，保留路径和查询参数。若返回 `302` 把浏览器送去独立子域名，基座与钉钉的同源校验、免登传递和容器内加载都可能受影响。
 2. 子应用的构建资源基路径、Router history base 与公开前缀对齐。直接访问或刷新 `/mbase/sb/purchaseRequest?id=123456` 时，网关回退到设备应用自己的 `/mbase/sb/index.html`。按部署确认静态资源和 API 的匹配规则，避免把资源或接口错误包装成页面 HTML。
@@ -708,13 +712,13 @@ H5/钉钉内嵌需在可信 `mobileBusinessUrl` 加入唯一 `portal_embed=appro
 纯通知的完整中转链接：
 
 ```text
-https://ytiop-sit.walsin.com.cn/mbase/relay.html?target=message&resourceType=1&messageType=1
+https://mobile-sit.example.com/mbase/relay.html?target=message&resourceType=1&messageType=1
 ```
 
 环保待办的完整中转链接：
 
 ```text
-https://ytiop-sit.walsin.com.cn/mbase/relay.html?redirect_url=https%3A%2F%2Fytiop-sit.walsin.com.cn%2Fmbase%2Fhb%2Fep%2Fhazard%2Frectification&resourceType=1&messageType=2
+https://mobile-sit.example.com/mbase/relay.html?redirect_url=https%3A%2F%2Fmobile-sit.example.com%2Fmbase%2Fhb%2Fep%2Fhazard%2Frectification&resourceType=1&messageType=2
 ```
 
 **现场例子**。钉钉纯文本正文里显示了 `/mbase/hb/ep/hazard/rectification`，点击无跳转。保留站内 `showUrl`，在钉钉侧使用可点击的卡片并把中转链接或钉钉深链放进该类型的点击地址字段。例如使用钉钉 `link` 消息时填写 `msg.link.messageUrl`。验收以实际送达卡片的点击地址为准。将 `/mbase/pages/message/index` 放进中转页 `redirect_url` 会被当成子应用目标校验，应用前缀匹配失败，最终回工作台。进消息中心使用上面的 `target=message`。
@@ -724,7 +728,7 @@ https://ytiop-sit.walsin.com.cn/mbase/relay.html?redirect_url=https%3A%2F%2Fytio
 **平台审批待办**的完整 SIT 中转链接，三个 ID 均为示例值：
 
 ```text
-https://ytiop-sit.walsin.com.cn/mbase/relay.html?target=flow&provider=platform&templateCode=FLOW_COMMENTS&id=123456&commentId=234567&messageId=345678&resourceType=2&messageType=2
+https://mobile-sit.example.com/mbase/relay.html?target=flow&provider=platform&templateCode=FLOW_COMMENTS&id=123456&commentId=234567&messageId=345678&resourceType=2&messageType=2
 ```
 
 | 参数 | 用途 |
@@ -743,7 +747,7 @@ https://ytiop-sit.walsin.com.cn/mbase/relay.html?target=flow&provider=platform&t
 
 ```js
 function buildDingTalkTaskLink(corpId, agentId) {
-  const origin = 'https://ytiop-sit.walsin.com.cn'
+  const origin = 'https://mobile-sit.example.com'
   const business = new URL('/mbase/hb/ep/hazard/rectification', origin)
   const relay = new URL('/mbase/relay.html', origin)
   relay.searchParams.set('redirect_url', business.href)
@@ -962,7 +966,7 @@ OAMS
 4. 弱网或免登失败时给明确提示，可重新进入。
 5. 普通地址跨域或不在 `APP_PATHS` 时被拦截。
 6. `FLOW_COMMENTS` 缺 `id/commentId` 时显示模板配置错误。
-7. 仅对允许并启用个人通道的项目，验证钉钉工作通知接收人与内部账号映射；华新客户跳过此项。
+7. 仅对允许并启用个人通道的项目，验证钉钉工作通知接收人与内部账号映射。
 8. token 失效时服务端刷新并重试一次。
 9. 钉钉送达但消息中心查不到时，用目标账号和公司检查 `listMy?searchPc=false` 的移动投递结果。
 10. 分别用纯通知、普通业务待办、审批待办验收。记录首次点击位置及业务容器关闭后的分类和页签，再与站内入口对照。

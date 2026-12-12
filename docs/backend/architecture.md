@@ -1,31 +1,31 @@
 ---
-description: "以 wl-produce 生产域为实例拆解 jh4j-cloud 微服务的模块划分、三类服务注册、代码分层与平台扩展点。"
+description: "以 demo-produce 生产域为实例拆解 jh4j-cloud 微服务的模块划分、三类服务注册、代码分层与平台扩展点。"
 ---
 
 # 后端架构设计
 
 <AuthorTag :authors="['YangTianGuang','CHENY']" />
 
-> 以 wl-produce（生产域）为实例拆解 jh4j-cloud 微服务的模块划分、服务接入三类注册、代码分层与平台扩展点。规范约束见[开发规范](/backend/standards)，机器门禁见 [bd Skills](/backend/skills/)。
+> 以脱敏示例 demo-produce（生产域）为例拆解 jh4j-cloud 微服务的模块划分、服务接入三类注册、代码分层与平台扩展点。规范约束见[开发规范](/backend/standards)，机器门禁见 [bd Skills](/backend/skills/)。
 
 ---
 
 ## 一、微服务拆分模型
 
-后端按**业务域**拆分服务，每个服务独立 Git 仓库、独立部署。以 wl-produce 为例：
+后端按**业务域**拆分服务，每个服务独立 Git 仓库、独立部署。以 demo-produce 为例：
 
 | 模块 | 说明 |
 |------|------|
-| `wl-produce-base` | jh4j-cloud 样例基座（新服务从它起步） |
-| `wl-produce-pb` / `pc` / `pj` / `pm` / `pz` | 按业务域拆分的子服务（命名 = 业务域缩写） |
-| `wl-produce-pl` | 炼钢服务（当前主力，bd review canary 试点模块） |
+| `demo-produce-base` | jh4j-cloud 样例基座（新服务从它起步） |
+| `demo-produce-pb` / `pc` / `pj` / `pm` / `pz` | 按业务域拆分的子服务（命名 = 业务域缩写） |
+| `demo-produce-pl` | 炼钢服务（当前主力，bd review canary 试点模块） |
 
 每个子服务内部再分两层：
 
 ```text
-wl-produce-pl/
-├── wl-produce-pl-entity/     ← API/实体子模块（供其他服务依赖，不含实现）
-└── wl-produce-pl-service/    ← 可启动子模块（Controller/Service/Mapper）
+demo-produce-pl/
+├── demo-produce-pl-entity/     ← API/实体子模块（供其他服务依赖，不含实现）
+└── demo-produce-pl-service/    ← 可启动子模块（Controller/Service/Mapper）
 ```
 
 **拆分约定**：实体与实现分离（跨服务只依赖 entity 包）；应用名 = Maven 模块名；根包 `com.jhict.produce.<域>`；Gateway 外部前缀 = 域缩写（如 `/pl`），服务内部路径**不带**前缀。
@@ -44,17 +44,17 @@ wl-produce-pl/
 
 > 成功读取 Nacos 配置 ≠ 服务已注册；出现在 Nacos 列表 ≠ Gateway 已有 `/pl/**` 路由。
 
-### 炼钢服务实例卡（wl-produce-pl）
+### 炼钢服务实例卡（demo-produce-pl）
 
 | 项 | 值 |
 |----|-----|
-| 可启动子模块 | `wl-produce-pl-service` |
+| 可启动子模块 | `demo-produce-pl-service` |
 | 启动类 | `com.jhict.produce.pl.WlProducePlApplication` |
 | Gateway 前缀 | `/pl`（内部路径不带，如 `/base-data/material/queryPage`） |
 | 端口 / Nacos Group | `10301` / `JH4J` |
 | 数据源 DataId | `datasource-mysql-cx-sit.yml`（bootstrap.yml 拼接） |
 
-完整接入步骤见 `wl-produce/docs/service.md`。
+完整接入步骤见实际业务仓库的 `docs/service.md`。
 
 ---
 

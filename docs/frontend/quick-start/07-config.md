@@ -16,8 +16,8 @@ description: "平台规范第 07 条 · 强制度：🔴 必遵。"
 
 ## 环境变量
 
-- 统一存放 `envs/.env.{mode}` 文件
-- 命名以 `VITE_` 开头（Vite 暴露给客户端的前缀）
+- 新 PC 模板先看 `project.config.json` 和本地覆盖文件 `.env.local`。存量项目按 Vite 的 `envDir` 与分支约定查找环境文件
+- 暴露给客户端的公开变量使用 `VITE_` 前缀，账号、令牌和密钥留在服务端或受管凭据中
 - 通过 `import.meta.env.VITE_XXX` 读取
 - ❌ 不硬编码环境相关值
 
@@ -26,7 +26,7 @@ description: "平台规范第 07 条 · 强制度：🔴 必遵。"
 const apiBase = import.meta.env.VITE_API_URL;
 
 // ❌ 错误
-const apiBase = "http://10.0.0.5:8080/api";
+const apiBase = "https://gateway.example.invalid/api";
 ```
 
 ## API 地址

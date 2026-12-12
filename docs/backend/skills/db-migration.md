@@ -41,10 +41,10 @@ wl-skills-bd db preview wl-contract.json
 
 # 线上对账与执行回执（AI 不执行，人执行后登记）
 wl-skills-bd db drift --snapshot snapshot.json
-wl-skills-bd db executed --table t_xxx --approval-ref JIRA-123
+wl-skills-bd db ledger --json
 ```
 
-完整对账/账本/豁免/环境分级流程见 **[数据库治理实操](/backend/skills/db-governance)**。
+生成迁移后按[回执登记](./db-governance#ddl-receipt)核对实际执行结果。完整对账/账本/豁免/环境分级流程见 **[数据库治理实操](/backend/skills/db-governance)**。
 
 ## 延伸阅读
 

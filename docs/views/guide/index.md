@@ -1,181 +1,241 @@
 ---
-description: "全站指南与站点地图：任务直达表、术语速查与搜索技巧。"
+title: 快速上手
+description: 按研发阶段查找金恒项目的环境与权限、工程初始化、细部设计、AI 辅助开发、测试和交付资料。
+pageClass: guide-page
 ---
 
-# 指南
+<GuideLanding>
+
+<template #intro>
+
+# 快速上手
+
+按项目类型和当前任务直达对应资料。从确认环境和权限、创建或接手工程，到按设计开发、验证和交付。
+
+</template>
+
+<section class="guide-section" aria-labelledby="project-readiness">
+
+## 开工前准备 {#project-readiness}
+
+先确认各事项的对接人、负责的模块和本轮联调环境，再按清单拿资料。
+
+<div class="guide-grid guide-grid--two">
+
+<section class="guide-card">
+
+### 环境与访问 {.ignore-header}
+
+- [环境信息表](./project-readiness#project-environments)
+- [域名信息表](./project-readiness#domains)
+- [微服务信息表](./project-readiness#inventory-example)
+- [IP 开通验证表](./project-readiness#ip-access-verification)
+
+</section>
+
+<section class="guide-card">
+
+### 项目协作与联调 {.ignore-header}
+
+- [干系人清单](./project-readiness#stakeholders)
+- [GitLab 仓库与分支](./project-readiness#gitlab)
+- [Jenkins 作业](./project-readiness#jenkins)
+- [制品库访问](./project-readiness#package-registries)
+- [联调资料与测试权限](./project-readiness#integration)
+
+</section>
+
+</div>
+
+</section>
+
+<section class="guide-section" aria-labelledby="environment">
+
+## 开发环境 {#environment}
+
+按工程类型准备运行时、包管理器和编辑器，验证本机能安装依赖并启动项目或目标服务。
+
+<div class="guide-inline-links">
+
+- [开发环境清单](./environment)
+- [前端与移动端](./environment#frontend)
+- [Java 环境](./environment#java)
+- [VS Code 与扩展](./environment#editor)
+
+</div>
+
+</section>
+
+<section class="guide-section" aria-labelledby="get-started">
+
+<div id="我该从哪里开始"></div>
+
+## 项目创建与接手 {#get-started}
+
+<div class="guide-grid guide-grid--two">
+
+<section class="guide-card guide-entry">
+
+### 新建项目 {.ignore-header}
+
+新建 PC 或移动 H5 业务工程时，用金恒脚手架选模板生成。需要平台基座时找平台同事，Java 后端由项目组技术经理确认。
+
+[查看新建项目指南](./getting-started#new-project){.guide-action}
+
+</section>
+
+<section class="guide-card guide-entry">
+
+### 接手现有工程 {.ignore-header}
+
+确认仓库、分支和联调环境，跑通现有版本并定位业务模块。脚手架按需使用。
+
+[查看工程接手指南](./getting-started#take-over){.guide-action .guide-action--secondary}
+
+</section>
+
+</div>
+
+### 工程结构 {#project-types}
+
+<div class="guide-inline-links">
+
+- [PC 管理端](./project-types#pc)
+- [移动端 H5](./project-types#h5)
+- [移动端基座](./project-types#mobile-base)
+- [Java 后端](./project-types#backend)
+
+</div>
+
+</section>
+
+<section class="guide-section" aria-labelledby="detailed-design">
+
+## 细部设计 {#detailed-design}
+
+按功能核对流程、需求、原型、接口、数据库和代码设计。评审后的资料可以直接用于开发、AI 协作和测试。
+
+<div class="guide-inline-links">
+
+- [设计产物清单](./detailed-design#deliverables)
+- [功能设计示例](./detailed-design#example)
+- [评审与交接](./detailed-design#review)
+
+</div>
+
+</section>
+
+<section class="guide-section" aria-labelledby="daily-tasks">
+
+<div id="🎯-任务直达"></div>
+
+## 开发与 UI 规范 {#daily-tasks}
+
+按端型确认工程约束和接口契约。有界面的改动同步核对组件、交互状态和适配要求，所需依赖按场景选用。
+
+<div class="guide-inline-links">
+
+- [代码与接口](./development-tasks)
+- [UI 与交互](./development-tasks#ui)
+- [组件与依赖选用](./development-tasks#reuse)
+
+</div>
+
+</section>
+
+<section class="guide-section" aria-labelledby="ai-collaboration">
+
+<div id="📦-五包工程能力"></div>
+
+## AI 辅助开发 {#ai-collaboration}
+
+做 PC 页面、写 Java 接口，或给改动补一轮回归，都可以用团队现成的工程包。
+
+<div class="guide-grid guide-grid--three">
+
+<section class="guide-card">
+
+### 写页面和接口 {.ignore-header}
+
+Kit 做 PC 页面和工程校验，UI 对齐组件样式和交互，BD 按契约开发 Java 服务。
+
+- [wl-skills-kit](/frontend/pc/skills/)
+- [wl-skills-ui](/views/styling/wl-skills-ui)
+- [wl-skills-bd](/backend/skills/)
+
+</section>
+
+<section class="guide-card">
+
+### 补用例和跑回归 {.ignore-header}
+
+从需求或接口契约补用例，跑冒烟和回归，把结果整理进测试报告。
+
+- [wl-skills-test](/views/testing/usage-guide)
+
+</section>
+
+<section class="guide-card">
+
+### 合并与发布 {.ignore-header}
+
+把检查、评审和流水线结果对到本次提交，按项目策略走门禁。
+
+- [wl-skills-gate](/views/ecosystem/gate)
+
+</section>
+
+</div>
+
+<div class="guide-inline-links">
+
+- [怎么给 AI 交代任务](./ai-collaboration#project-context)
+- [按手上的任务选包](./ai-collaboration#engineering-tools)
+- [改完怎么验](./ai-collaboration#verification)
+
+</div>
+
+</section>
+
+<section class="guide-section" aria-labelledby="testing">
+
+## 测试与质量验证 {#testing}
+
+根据验收条件和改动范围选择冒烟、接口、端到端或回归验证，把结果和待跟进问题交给评审与门禁。
+
+<div class="guide-inline-links">
+
+- [确定测试范围](./testing#scope)
+- [整理提测资料](./testing#handoff)
+
+</div>
+
+</section>
+
+<section class="guide-section" aria-labelledby="delivery">
+
+## Gate 与交付 {#delivery}
+
+把各阶段形成的质量证据关联到本次候选提交。按项目策略完成正式评审、门禁和发布后验证。
+
+<div class="guide-inline-links">
+
+- [九维质量要求](./delivery#quality-dimensions)
+- [提交、检查与评审](./delivery#review)
+- [交付验收标准](./delivery#release)
+
+</div>
+
+</section>
+
+<section class="guide-section" aria-labelledby="guide-feedback">
+
+## 反馈与共建 {#guide-feedback}
+
+发现错误或缺少示例时，请附上页面链接、预期效果和复现步骤。提交修订前，按[本站贡献指南](https://github.com/ChenyCHENYU/jh-agileteam-doc/blob/main/CONTRIBUTING.md)检查链接和构建结果。示例和截图请先去掉真实项目名、地址和凭据。
 
 <AuthorTag :authors="['ZhuXiang','YangTianGuang','CHENY','ZhongYu']" />
 
-::: tip 💡 全站搜索
-按 <kbd>Ctrl</kbd> + <kbd>K</kbd>（macOS 为 <kbd>⌘</kbd> + <kbd>K</kbd>）唤起搜索框，支持中文关键词检索全站标题与正文。
-:::
+</section>
 
-欢迎来到 **AGILE TEAM** 工程体系文档——**金恒科技** 共享技术中心联合信息化中心交付团队的 AI 工程化实践知识库。
-
-本站服务于团队各角色成员，涵盖前端、后端、测试、产品、运维等，系统化整理 **AI 辅助研发** 过程中沉淀的标准流程、规范约定、技能包与最佳实践。欢迎您的建议、批评与指正，也诚邀您的参与和贡献。
-
----
-
-## 站点地图
-
-### 🚀 快速上手
-
-> 应用上手第一站，快速跑通开发环境。
-
-[前端 → 快速上手](/frontend/quick-start/) — 环境搭建、VSCode 配置、项目结构、11 篇规范详解、提交规范；日常用法见 [Skills 使用指南](/frontend/pc/skills/usage-guide)。
-
-[后端 → 快速上手](/backend/quick-start) — 环境准备、契约生成三段式、数据库变更流程、常见问题。
-
----
-
-### 📦 五包工程能力
-
-> 五个 npm 包覆盖设计 → 前端 → 视觉 → 后端 → 测试全链路，契约同源、独立安装。
-
-<PackagesTable />
-
-**按场景选包**：
-
-| 你要做的事 | 用这个包 |
-|---|---|
-| 从需求/原型产出设计文档（流程图/说明书/数据库/接口） | `wl-skills-design` |
-| 写 PC 端页面、同步菜单字典权限 | `wl-skills-kit` |
-| 统一视觉、扫描修复 UI 偏差 | `wl-skills-ui` |
-| 写后端微服务、管数据库变更 | `wl-skills-bd` |
-| 生成用例、跑自动化、出测试报告 | `wl-skills-test` |
-
-配套工具：[工程脚手架 jh4j-cloud-cli](/scaffold/)（PC / 移动端 H5 模板一键创建）。
-
-五包之外，团队还维护 **MachTable 企业数据表格**（28 个外部依赖方）、五编辑器标准化配置、多栈脚手架、基础库等生态包——团队合计 **25 个 npm 包**（公共 npm 24 个 + 1 个内部源包），完整索引与实时版本、下载数据见 [工程生态](/views/ecosystem/)。
-
-五包协作链路与各自产出物（契约同源，下游消费上游）：
-
-```text
-   产品/设计            前端开发              前端开发             后端开发             测试工程师
-      │                   │                    │                  │                   │
-      ▼                   ▼                    ▼                  ▼                   ▼
-wl-skills-design ──► wl-skills-kit ──► wl-skills-ui    wl-skills-bd ──► wl-skills-test
- 流程图/说明书/原型     页面/菜单/权限       视觉统一/扫描修复   代码/DDL/质量门    用例/执行/报告
-      │                   │                                      │                   │
-      │             page-spec / api.md                 wl-contract.json       消费契约生成用例
-      └───────────────────┴──────── 契约同源（jh4j3-openapi3@1.0）───────────┴───────────────────┘
-```
-
----
-
-### 🎯 任务直达
-
-> 按"我现在要做的事"找入口，不用先读完文档。
-
-| 任务 | 直达 |
-|------|------|
-| 新项目起架子 | [脚手架创建](/scaffold/) → [前端快速上手](/frontend/quick-start/) 或 [后端快速上手](/backend/quick-start) |
-| 从原型/说明书生成一个 PC 页面 | [prototype-scan](/frontend/pc/skills/prototype-scan) → [page-codegen](/frontend/pc/skills/page-codegen) |
-| 提测/提交前自查 | kit `validate`（[CLI](/frontend/pc/skills/cli)）· bd `validate` + `review run`（[使用指南](/backend/skills/usage-guide)）· test `gate`（[质量门](/views/testing/)） |
-| 存量项目体检 | kit `validate`（前端）· bd `validate` + `db drift`（后端）· test `audit`（测试脚本） |
-| 客户环境迁移 | kit / bd 环境标准化（[scan → plan → apply → verify](/frontend/pc/skills/usage-guide)） |
-| 页面视觉对齐 | [wl-skills-ui 扫描与修复](/views/styling/wl-skills-ui) |
-| 出测试报告 | test [report / gate](/views/testing/) |
-| 组织一次宣贯 | [宣贯方案](/views/rollout/) |
-
----
-
-### 🤖 AI 最佳实践
-
-> 按能力层级，循序渐进掌握 AI 辅助开发。完整层级详解见 [AI 最佳实践总览](/views/best-practices/)；与部门人员定级（L0-L5）的映射见 [成熟度对照](/views/best-practices/maturity)。
-
-<LevelsTable />
-
----
-
-### 💻 前端
-
-> 按端拆分，每端包含概览、规范、Skills 集合。
-
-- **PC 端** — [概览 & 技术选型](/frontend/pc/) · [架构设计](/frontend/pc/architecture) · [扩展规范](/frontend/pc/standards) · [Skills 集合](/frontend/pc/skills/) · [使用指南](/frontend/pc/skills/usage-guide)
-- **移动端 H5** — [概览 & 技术选型](/frontend/mobile-h5/) · [扩展规范](/frontend/mobile-h5/standards) · [Skills 集合](/frontend/mobile-h5/skills) · [使用指南](/frontend/mobile-h5/usage-guide) · [@robot-h5/core](/frontend/mobile-h5/h5-core/)
-- **移动端 uniApp（基座）** — [概览 & 技术选型](/frontend/mobile-uniapp/) · [H5 子应用集成](/frontend/mobile-uniapp/integration) · [钉钉集成](/frontend/mobile-uniapp/dingtalk) · [App 集成与发布](/frontend/mobile-uniapp/app-integration) · [消息中心](/frontend/mobile-uniapp/message-center)
-
----
-
-### ⚙️ 后端
-
-> [概览 & 技术选型](/backend/) · [快速上手](/backend/quick-start) · [架构设计](/backend/architecture) · [开发规范](/backend/standards) · [Skills 集合](/backend/skills/) · [使用指南](/backend/skills/usage-guide) · [数据库治理实操](/backend/skills/db-governance)
-
----
-
-### 🧪 测试
-
-> [测试工程 Skills](/views/testing/) — 真实执行引擎包：深度接口测试（DAG + 四层断言）、工程级 Playwright、JMeter 压测、test-reports 统一报告与 gate 质量门。[快速上手](/views/testing/quick-start) · [测试规范](/views/testing/standards/) · [度量与质量门](/views/testing/metrics) · [使用指南](/views/testing/usage-guide)。
-
----
-
-### 📋 产品 & 需求
-
-> [产品设计 Skills](/views/ai-workflow/design-skills) — 流程图、需求说明书（IPO 按钮级颗粒度）、原型标注（D1–D3）、数据库/接口设计、术语词典、变更影响、集成评审；`verify` CLI 四域机械校验。[原型标注实战](/views/ai-workflow/prototype)。
-
----
-
-### 🔧 运维 & DevOps
-
-> 独立页面规划中；以下能力已可直接使用：
-
-- **CI 质量门**：test [`gate`](/views/testing/metrics#一、di-质量门-上线判定-4-指标)（审计 + e2e-check + DI + 性能基线，任一失败阻断）· bd [`review run`](/backend/skills/usage-guide)（规则 + 基线 + 豁免 + 覆盖率）
-- **提交规范**：[Git 分支 & 提交规范](/frontend/quick-start/08-git)（commitlint + husky，前后端通用）
-- **环境体检**：各包 `doctor` 命令（kit / bd / test 安装即带）
-- **环境迁移**：kit / bd [standard-env](/frontend/pc/skills/usage-guide)（scan → plan → apply → verify）
-
----
-
-### 🔄 AI 工作流
-
-> [AI 工作流](/views/ai-workflow/) — AI 驱动的全流程工程化实践，从原型设计到测试交付。
-
----
-
-### 📣 宣贯方案
-
-> [五包落地宣贯文档](/views/rollout/) — 每包一份：能力全景、痛点场景、接入流程、验收清单与会议输出，可直接用于项目组宣贯。
-
----
-
-## 我该从哪里开始？
-
-| 你是… | 推荐路径 | 预计耗时 |
-|---|---|---|
-| **新人入职（前端）** | [快速上手](/frontend/quick-start/) → [PC 架构设计](/frontend/pc/architecture) → [Skills 集合](/frontend/pc/skills/) | 1 天 |
-| **移动端开发** | [快速上手](/frontend/quick-start/) → [H5 概览](/frontend/mobile-h5/) → [基座集成](/frontend/mobile-uniapp/integration) → [@robot-h5/core](/frontend/mobile-h5/h5-core/) | 半天 |
-| **新人入职（后端）** | [后端快速上手](/backend/quick-start) → [后端 Skills](/backend/skills/) → [使用指南](/backend/skills/usage-guide) | 1 天 |
-| **测试工程师** | [测试工程 Skills](/views/testing/) → [使用指南](/views/testing/usage-guide) → [AI 最佳实践](/views/best-practices/) | 半天 |
-| **产品经理** | [产品设计 Skills](/views/ai-workflow/design-skills) → [原型标注](/views/ai-workflow/prototype) → [AI 工作流](/views/ai-workflow/) | 半天 |
-| **DBA / 运维** | [数据库变更流程](/backend/quick-start) → [变更审查 review](/backend/skills/) | 1 小时 |
-| **想用 AI 提效** | [AI 最佳实践](/views/best-practices/) → [AI 工作流](/views/ai-workflow/) | 按需 |
-
-## 术语速查
-
-<details>
-<summary>文档里反复出现的缩写与黑话（点击展开）</summary>
-
-| 术语 | 含义 |
-|------|------|
-| **K1~K22** | wl-skills-**k**it 的确定性审计规则（v2.18.0 前为 R 前缀） |
-| **R001~R044** | wl-skills-ui 扫描器的 UI 风格规则（与 kit 的 K 系编号解耦） |
-| **B1~B32** | wl-skills-**b**d 后端确定性扫描规则 |
-| **T1~T25** | wl-skills-**t**est 测试资产审计规则 |
-| **J1~J8** | bd 的 Java 质量门（ArchUnit/Checkstyle/PMD/SpotBugs/Spotless/P3C/OpenAPI/JaCoCo） |
-| **DI** | Defect Index，缺陷密度质量指标（test 包上线判定 4 指标之一） |
-| **planHash** | bd 生成/写库计划的 SHA-256 指纹，apply 必须回传确认，防计划漂移 |
-| **W1** | kit 的字节级防漂移校验：scenarioRef 页面手改产物在 CI 即被拦截 |
-| **profile** | 交付口径快照（后端 `jh4j3-openapi3@1.0`）或 UI 能力档位（native-element 等），按上下文理解 |
-| **page-spec / wl-contract** | kit / bd 的机器契约文件，用例与代码从契约生成而非人工转录 |
-| **四方对账** | bd 数据库治理：需求文档 ↔ 契约 ↔ Flyway ↔ 线上快照 逐项对齐 |
-| **gate** | test 包一键聚合质量门：审计 + e2e-check + DI + 性能基线，任一失败阻断 |
-| **doctor** | 各包自带的环境体检命令 |
-
-</details>
-
-## 联系我们
-
-- **团队内部沟通**：飞书（工程化实践群 / 各包维护者见对应文档页首作者标签）
-- **评论区留言**：页面底部 Waline 评论区
-- **问题反馈**：按各包宣贯文档的[反馈模板](/views/rollout/)提供版本、场景与复现样例
+</GuideLanding>

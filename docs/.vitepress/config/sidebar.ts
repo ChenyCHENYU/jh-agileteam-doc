@@ -23,20 +23,20 @@ export const sidebar: Record<string, SidebarItemWithBadge[] | SidebarSection> = 
   // 平台手册
   "/platform/": [
     {
-      text: "打印报表",
-      collapsed: false,
-      items: [
-        { text: "运维操作手册", link: "/platform/report-ops" },
-        { text: "业务工程接入指南", link: "/platform/report-guide" },
-      ],
-    },
-    {
       text: "平台手册",
       collapsed: false,
       items: [
         { text: "总览", link: "/platform/" },
         { text: "核心概念", link: "/platform/overview" },
         { text: "快速搭建", link: "/platform/quick-start" },
+      ],
+    },
+    {
+      text: "打印报表",
+      collapsed: false,
+      items: [
+        { text: "运维操作手册", link: "/platform/report-ops" },
+        { text: "业务工程接入指南", link: "/platform/report-guide" },
       ],
     },
     {
@@ -100,45 +100,36 @@ export const sidebar: Record<string, SidebarItemWithBadge[] | SidebarSection> = 
   // 指南
   "/views/guide/": [
     {
-      text: "指南",
-      collapsed: false,
-      items: [{ text: "介绍", link: "/views/guide/" }],
-    },
-    {
-      text: "工程生态",
-      collapsed: false,
+      text: "快速上手",
       items: [
-        { text: "生态全景", link: "/views/ecosystem/" },
+        { text: "总览", link: "/views/guide/" },
         {
-          text: "MachTable 数据表格",
-          collapsed: true,
+          text: "工程准备",
+          collapsed: false,
           items: [
-            { text: "概览", link: "/views/ecosystem/mach-table/" },
-            { text: "快速上手", link: "/views/ecosystem/mach-table/getting-started" },
-            { text: "API 参考", link: "/views/ecosystem/mach-table/api" },
-            { text: "场景示例", link: "/views/ecosystem/mach-table/recipes" },
+            { text: "开工前准备", link: "/views/guide/project-readiness" },
+            { text: "开发环境", link: "/views/guide/environment" },
+            { text: "项目创建与接手", link: "/views/guide/getting-started" },
+            { text: "工程结构", link: "/views/guide/project-types" },
           ],
         },
         {
-          text: "MachReport 报表引擎",
-          collapsed: true,
+          text: "开发实践",
+          collapsed: false,
           items: [
-            { text: "概览", link: "/views/ecosystem/mach-report/" },
-            { text: "快速上手", link: "/views/ecosystem/mach-report/getting-started" },
-            { text: "API 参考", link: "/views/ecosystem/mach-report/api" },
-            { text: "场景示例", link: "/views/ecosystem/mach-report/recipes" },
+            { text: "细部设计", link: "/views/guide/detailed-design" },
+            { text: "开发与 UI 规范", link: "/views/guide/development-tasks" },
+            { text: "AI 辅助开发", link: "/views/guide/ai-collaboration" },
           ],
         },
         {
-          text: "质量门与工作台",
-          collapsed: true,
+          text: "质量与交付",
+          collapsed: false,
           items: [
-            { text: "wl-skills-gate 质量门", link: "/views/ecosystem/gate" },
-            { text: "WL Harness 工作台", link: "/views/ecosystem/harness" },
+            { text: "测试与质量验证", link: "/views/guide/testing" },
+            { text: "Gate 与交付", link: "/views/guide/delivery" },
           ],
         },
-        { text: "工程工具链", link: "/views/ecosystem/toolchain" },
-        { text: "基础设施库", link: "/views/ecosystem/foundation" },
       ],
     },
   ],
@@ -146,41 +137,51 @@ export const sidebar: Record<string, SidebarItemWithBadge[] | SidebarSection> = 
   // 工程生态
   "/views/ecosystem/": [
     {
-      text: "工程生态",
-      collapsed: false,
+      text: "生态索引",
       items: [
-        { text: "生态全景", link: "/views/ecosystem/" },
-        {
-          text: "MachTable 数据表格",
-          collapsed: true,
-          items: [
-            { text: "概览", link: "/views/ecosystem/mach-table/" },
-            { text: "快速上手", link: "/views/ecosystem/mach-table/getting-started" },
-            { text: "API 参考", link: "/views/ecosystem/mach-table/api" },
-            { text: "场景示例", link: "/views/ecosystem/mach-table/recipes" },
-          ],
-        },
-        {
-          text: "MachReport 报表引擎",
-          collapsed: true,
-          items: [
-            { text: "概览", link: "/views/ecosystem/mach-report/" },
-            { text: "快速上手", link: "/views/ecosystem/mach-report/getting-started" },
-            { text: "API 参考", link: "/views/ecosystem/mach-report/api" },
-            { text: "场景示例", link: "/views/ecosystem/mach-report/recipes" },
-          ],
-        },
-        {
-          text: "质量门与工作台",
-          collapsed: true,
-          items: [
-            { text: "wl-skills-gate 质量门", link: "/views/ecosystem/gate" },
-            { text: "WL Harness 工作台", link: "/views/ecosystem/harness" },
-          ],
-        },
-        { text: "工程工具链", link: "/views/ecosystem/toolchain" },
-        { text: "基础设施库", link: "/views/ecosystem/foundation" },
+        { text: "生态总览", link: "/views/ecosystem/" },
+        { text: "平台依赖", link: "/views/ecosystem/foundation" },
+        { text: "工程工具", link: "/views/ecosystem/toolchain" },
       ],
+    },
+    {
+      text: "组件文档",
+      items: [
+        {
+          text: "MachTable 表格",
+          collapsed: true,
+          items: [
+            { text: "选型与能力", link: "/views/ecosystem/mach-table/" },
+            { text: "演示与接入", link: "/views/ecosystem/mach-table/getting-started" },
+            { text: "属性、事件与方法", link: "/views/ecosystem/mach-table/api" },
+            { text: "分页、编辑与导出", link: "/views/ecosystem/mach-table/recipes" },
+          ],
+        },
+        {
+          text: "MachReport 报表",
+          collapsed: true,
+          items: [
+            { text: "选型与能力", link: "/views/ecosystem/mach-report/" },
+            { text: "安装与接入", link: "/views/ecosystem/mach-report/getting-started" },
+            { text: "属性、事件与方法", link: "/views/ecosystem/mach-report/api" },
+            { text: "宽表、模板与填报", link: "/views/ecosystem/mach-report/recipes" },
+          ],
+        },
+      ],
+    },
+    {
+      text: "质量与协作",
+      items: [
+        { text: "Gate 质量门", link: "/views/ecosystem/gate" },
+        { text: "WL Harness 工作台", link: "/views/ecosystem/harness" },
+      ],
+    },
+  ],
+
+  "/views/open-source/": [
+    {
+      text: "开源工具",
+      items: [{ text: "工具目录", link: "/views/open-source/" }],
     },
   ],
 
@@ -294,6 +295,7 @@ export const sidebar: Record<string, SidebarItemWithBadge[] | SidebarSection> = 
       collapsed: false,
       items: [
         { text: "概览 & 技术选型", link: "/frontend/pc/" },
+        { text: "PC 组件目录", link: "/ui-components/" },
         { text: "架构设计", link: "/frontend/pc/architecture" },
         { text: "架构 · 领域驱动与代码组织", link: "/frontend/pc/architecture/domain-code-org" },
         { text: "架构 · 路由权限与状态管理", link: "/frontend/pc/architecture/routing-permission-state" },
@@ -325,7 +327,7 @@ export const sidebar: Record<string, SidebarItemWithBadge[] | SidebarSection> = 
     },
     {
       text: "jh- 平台组件",
-      collapsed: false,
+      collapsed: true,
       items: [
         { text: "jh-input — 输入框", link: "/frontend/pc/components/jh-input" },
         { text: "jh-input-number — 数字输入", link: "/frontend/pc/components/jh-input-number" },
@@ -621,18 +623,13 @@ export const sidebar: Record<string, SidebarItemWithBadge[] | SidebarSection> = 
   // 组件库（统一在 /frontend/pc/components 维护，此处仅保留入口说明）
   "/ui-components/": [
     {
-      text: "说明",
-      collapsed: false,
-      items: [{ text: "介绍", link: "/ui-components/" }],
-    },
-    {
-      text: "平台组件文档",
-      collapsed: false,
+      text: "PC 组件",
       items: [
-        {
-          text: "👉 前往 PC 组件文档（Base / jh- / C_ 全集）",
-          link: "/frontend/pc/components/base-table",
-        },
+        { text: "组件目录", link: "/ui-components/" },
+        { text: "平台组件规范", link: "/frontend/pc/13-platform-components" },
+        { text: "BaseTable 与 AG Grid", link: "/frontend/pc/12-base-table" },
+        { text: "MachTable 数据表格", link: "/views/ecosystem/mach-table/" },
+        { text: "MachReport 报表引擎", link: "/views/ecosystem/mach-report/" },
       ],
     },
   ],
@@ -697,6 +694,10 @@ export const sidebar: Record<string, SidebarItemWithBadge[] | SidebarSection> = 
         { text: "谛听小队", link: "/views/team/test" },
       ],
     },
+  ],
+
+  // 宣贯方案
+  "/views/rollout/": [
     {
       text: "宣贯方案",
       collapsed: false,
@@ -715,18 +716,7 @@ export const sidebar: Record<string, SidebarItemWithBadge[] | SidebarSection> = 
   "/views/troubleshooting/": [
     {
       text: "疑难杂症",
-      collapsed: false,
-      items: [
-        { text: "概述", link: "/views/troubleshooting/" },
-        { text: "环境配置", link: "/views/troubleshooting/#环境配置" },
-        { text: "构建部署", link: "/views/troubleshooting/#构建部署" },
-        { text: "模块联邦", link: "/views/troubleshooting/#模块联邦" },
-        { text: "低代码平台", link: "/views/troubleshooting/#低代码平台" },
-        { text: "测试", link: "/views/troubleshooting/#测试" },
-        { text: "五包工程", link: "/views/troubleshooting/#五包工程" },
-        { text: "调试技巧", link: "/views/troubleshooting/#调试技巧" },
-        { text: "问题反馈", link: "/views/troubleshooting/#问题反馈" },
-      ],
+      items: [{ text: "概述", link: "/views/troubleshooting/" }],
     },
   ],
 

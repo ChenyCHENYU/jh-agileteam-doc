@@ -1,21 +1,18 @@
 ---
-description: "::: tip 这是哪个 CLI？本页讲的是 Skills 体系安装器 @agile-team/wl-skills-kit（init / update / validate /…"
+description: 在目标 PC 项目中预览 Kit 初始化、更新和清理，检查环境与页面规范。
 ---
 
 # wl-skills-kit 工具
 
-::: tip 这是哪个 CLI？
-本页讲的是 **Skills 体系安装器** `@agile-team/wl-skills-kit`（`init / update / validate / fix / clean` 等 24 个子命令），用于把规范、Skill、组件文档导入**已有项目**。
-从零**创建新项目**用的是另一个工具 —— 项目脚手架 [`@agile-team/jh4j-cloud-cli`](/scaffold/)（命令 `jh4j create`）。
-:::
+`@agile-team/wl-skills-kit` <NpmVersion pkg="@agile-team/wl-skills-kit" fallback="2.33.4" /> 用于已经存在的 PC 管理端工程。新建项目请先使用[金恒脚手架](/scaffold/)，再检查模板已经接入哪些开发工具。
 
-`@agile-team/wl-skills-kit`（<NpmVersion pkg="@agile-team/wl-skills-kit" fallback="2.33.4" />）提供 24 个 CLI 子命令，覆盖安装、升级、清理、校验、修复、体检、导出、契约、组件治理、场景渲染、任务观测全生命周期。所有命令默认作用于当前工作目录，均可加 `--dry-run` 预览。v2.21.0 起**重引擎按命令懒加载**（validate/fix/contract/scenario 等进入对应命令才装载引擎链，轻命令零引擎成本），K18 表单校验探测按项目根 memoize（N 页项目每轮 validate 少约 2N 次同步读盘）。
+本页示例使用项目安装的 CLI。在目标工程根目录运行 `pnpm exec wl-skills --help` 查看可用命令，检查具体参数可在子命令后加 `--help`。
 
 ## 命令速查
 
 | 命令 | 用途 |
 |------|------|
-| `init`（默认） | 全量安装（14 规范 + 13 Skill + 34 MCP + 10 编辑器配置 + 组件文档） |
+| `init`（默认） | 按选择的宿主初始化项目，默认 compact |
 | `update` | 增量更新（MD5 比对，仅覆盖变化文件，保护 reports/） |
 | `check` | 环境预检（Node / 工具链 / MCP / manifest） |
 | `diff` | 对比已安装文件与最新 kit 版本差异 |
@@ -24,7 +21,7 @@ description: "::: tip 这是哪个 CLI？本页讲的是 Skills 体系安装器 
 | `fix` | 确定性机械修复（幂等安全，如缺 `render-type`、`::v-deep`→`:deep()`） |
 | `doctor-ui` | 检查 wl-skills-ui 接入完整性 |
 | `export` | 导出菜单/字典/权限基线为 xlsx |
-| `clean` | 构建前清理（保留 `src/components` + `src/types`） |
+| `clean` | 预览或清理本包管理的开发资产 |
 | `mock-clean` | 清理 mock 文件（按域或全量，保留 `_utils.ts`） |
 | `contract` | 前后端 API 契约（profile / init / validate / compare / render） |
 | `component` | 标准业务组件治理（list / check / ensure，含写锁与去重） |
@@ -42,33 +39,31 @@ description: "::: tip 这是哪个 CLI？本页讲的是 Skills 体系安装器 
 
 ## init（默认）
 
-首次安装或完整重装 — 全量写入所有文件，写入 `.wl-skills/` 统一隔离目录。
+尚未安装依赖时参考[首次接入](./#快速开始)。已安装的项目，先用实际编辑器标识预览文件变更。
 
 ```bash
-npx @agile-team/wl-skills-kit              # 等同于 init
-npx @agile-team/wl-skills-kit init
-npx @agile-team/wl-skills-kit --dry-run    # 预览模式
+pnpm exec wl-skills init --hosts codex --dry-run
 ```
 
-执行后写入完整 AI 体系到 `.wl-skills/`，同时生成 `.wl-skills-manifest.json` 清单。
+确认目标目录与预览清单后，再运行 `pnpm exec wl-skills init --hosts codex`。默认 `compact` 从已安装的包读取规则。确需复制参考资料时，使用 `--integration expanded` 重新预览。
 
 ## update
 
-增量更新 — 基于 MD5 比对，仅覆盖有变化的文件，跳过未变化的文件，自动保护 `reports/` 累积数据。
+项目批准升级后，先按依赖管理流程更新包和锁文件。用升级后的本地 CLI 查看受管文件差异。
 
 ```bash
-npx @agile-team/wl-skills-kit@latest update
-npx @agile-team/wl-skills-kit update --dry-run
+pnpm exec wl-skills diff
+pnpm exec wl-skills update --dry-run
 ```
 
-> 需要先执行过 `init` 才能使用 `update`（依赖 `.wl-skills-manifest.json` 清单文件）。
+核对变更后执行 `pnpm exec wl-skills update`，再做环境预检和页面复验。
 
 ## check
 
 环境预检 — 新成员接手项目的第一步。
 
 ```bash
-npx @agile-team/wl-skills-kit check
+pnpm exec wl-skills check
 ```
 
 检查 Node 版本、工具链、MCP 配置、manifest 和工程化配置。
@@ -78,9 +73,9 @@ npx @agile-team/wl-skills-kit check
 静态校验页面文件完整性（4 文件、AGGrid、cid、mock、api.md），含 AST 语义级 K1~K22 检测（v2.18.0 前编号为 R1~R19，豁免配置新旧前缀等价兼容）。v2.20.2/v2.20.4 新增两类生成期阻断：**长工作台滚动裁切**与**分栏表格高度链断裂**。K13 圈复杂度、K15 分页边界、K16 运行时边界默认执行；K14 类型错误需 `--typecheck` 开启；K17 表单仅必填开关按实际绑定逐项判断；K18 表单校验库版本检查；K19 弹窗内 AG Grid 必须用 `v-if` 延迟挂载（防零高度渲染）。v2.18.2 起 `validate --pre-commit` 修正共享模块/非页面 staged 提交的误报：无可校验页面时明确跳过，全量 validate 语义不变。
 
 ```bash
-npx @agile-team/wl-skills-kit validate                      # 全量校验
-npx @agile-team/wl-skills-kit validate --typecheck --strict # 含类型检查（CI / 发版前）
-npx @agile-team/wl-skills-kit validate-page src/views/mdata/model/mdata-model-config
+pnpm exec wl-skills validate                      # 全量校验
+pnpm exec wl-skills validate --typecheck --strict # 含类型检查（CI / 发版前）
+pnpm exec wl-skills validate-page src/views/mdata/model/mdata-model-config
 ```
 
 ## fix
@@ -88,8 +83,7 @@ npx @agile-team/wl-skills-kit validate-page src/views/mdata/model/mdata-model-co
 确定性机械修复 — 对幂等、零语义判断的偏差做自动修复（缺 `render-type`、`::v-deep`→`:deep()`、行尾空白、文件末尾换行等），AI 只处理需语义判断的部分。
 
 ```bash
-npx @agile-team/wl-skills-kit fix
-npx @agile-team/wl-skills-kit fix --dry-run
+pnpm exec wl-skills fix src/views/orders --dry-run
 ```
 
 ## doctor-ui
@@ -97,7 +91,7 @@ npx @agile-team/wl-skills-kit fix --dry-run
 检查 `wl-skills-ui` 是否真正接入（tokens、styles、`installCommonPreset()`）。
 
 ```bash
-npx @agile-team/wl-skills-kit doctor-ui
+pnpm exec wl-skills doctor-ui
 ```
 
 ## export
@@ -105,86 +99,57 @@ npx @agile-team/wl-skills-kit doctor-ui
 导出菜单 / 字典 / 权限基线为 xlsx，用于交付和归档。
 
 ```bash
-npx @agile-team/wl-skills-kit export
+pnpm exec wl-skills export
 ```
 
 ## clean
 
-构建前清理 — 移除 AI 开发辅助文件（Skill、文档、样例、编辑器配置），**保留组件代码**。
+仅在需要移除 Kit 管理的开发资产时使用。日常构建直接执行项目已有的构建脚本。
 
 ```bash
-npx @agile-team/wl-skills-kit clean                       # 保留 src/components + src/types
-npx @agile-team/wl-skills-kit clean --keep-reports        # 额外保留 reports/（菜单/字典/权限基线）
-npx @agile-team/wl-skills-kit mock-clean --domain mdata   # 按域清理 mock（保留 _utils.ts）
-npx @agile-team/wl-skills-kit mock-clean --all            # 全量清理 mock（保留 _utils.ts）
+pnpm exec wl-skills clean --dry-run
 ```
 
-**保护路径**（永远不会被清理）：
-- `src/components/` — 全局/局部/远程组件
-- `src/types/` — 类型桶文件
-
-> 适用于 CI/CD 构建流程：`npx @agile-team/wl-skills-kit clean && npm run build`
+逐项核对清单与本地修改。清理不会回退已生成的业务代码。删除 Mock 数据是独立操作，请先确认使用范围。
 
 ## Manifest 清单文件
 
-`init` 和 `update` 执行后会在项目根目录生成 `.wl-skills-manifest.json`，记录所有写入的文件路径及 MD5 哈希。用途：
-
-- `update` 命令的增量比对（跳过未变化的文件）
-- `clean` 命令的精准删除（只删除 Skill 体系写入的文件）
-- `diff` 查看当前项目与最新 kit 内容差异
-
-> 建议将 `.wl-skills-manifest.json` 加入 `.gitignore`（每台开发机独立维护即可）。
+默认模式在 `.wl-skills/state/kit/` 下记录项目状态。旧工程可能保留 `.wl-skills-manifest.json`。先用本地 `check` 和 `diff` 查看状态，避免手动移除升级需要的记录。
 
 ## 安装行为说明
 
-| 会做 | 不会做 |
-|------|--------|
-| 写入 `.wl-skills/` `docs/` `src/` `demo/` `mock/` | 不修改 `package.json` |
-| 已存在的同名文件会被覆盖 | 不修改 `node_modules/` |
-| 自动创建不存在的目录 | 不执行 postinstall |
-| 生成 `.wl-skills-manifest.json` 清单 | 不删除任何文件（init/update） |
+| 操作 | 变更范围 |
+| --- | --- |
+| 安装或升级开发依赖 | 由项目包管理器处理依赖声明、锁文件和本地依赖。 |
+| 初始化或更新 Kit | 写入受管入口、配置和状态。具体路径以所选宿主和集成模式的预览为准。 |
+| 生成或修复业务代码 | 由单独的任务执行。生成后还要检查业务差异和运行结果。 |
 
 ## 安全路径
 
-以下路径不在分发范围，本地修改永远安全：
-
-```
-.wl-skills/skills/domain/      自定义 Skill
-src/components/local/my_custom/ 自定义组件
-src/views/                      业务页面代码
-mock/                           Mock 数据
-.wl-skills/reports/             AI 生成的累积报告
-```
+执行前先核对 `git status --short`，保留本地修改。涉及多个项目时，分别进入目标仓库预览，防止在父目录创建公共配置。
 
 ## 更新策略
 
-```bash
-# 方式一：增量更新（推荐 — 仅覆盖变化的文件）
-npx @agile-team/wl-skills-kit@latest update
-
-# 方式二：全量重装（适合版本跨度大、或清单文件丢失）
-npx @agile-team/wl-skills-kit@latest
-```
-
-- **通用改进** — 提 PR 到 wl-skills-kit 仓库，合并后所有项目受益
-- **领域专有** — 放在安全路径下，永远不会被覆盖
+参照[更新预览](#update)处理受管文件。若已有定制规则或旧版入口，先核对差异归属，再决定如何保留项目约定。
 
 ## 前置依赖
 
-Skill 生成代码依赖以下包，**首次使用前请确认已安装**：
+下表为已有平台项目的配置示例，按目标工程使用的组件和功能核对。
 
 ### 核心依赖
 
 | 包名 | 用途 | 说明 |
 |------|------|------|
-| `vue` | 框架 | 新项目一定有 |
-| `vue-router` | 路由 | 新项目一定有 |
-| `element-plus` | UI 组件 | 新项目一定有 |
+| `vue` | 框架 | 按模板核对 |
+| `vue-router` | 路由 | 按模板核对 |
+| `element-plus` | UI 组件 | 按模板核对 |
 | `@jhlc/common-core` | 平台核心 | 同平台项目一定有 |
 | `lodash-es` | debounce 防连点 | 易遗漏：必须是 `lodash-es` 而非 `lodash` |
 | `xlsx` | 导出/导入功能 | 仅有此功能时需要 |
 
 ### 开发依赖
+
+仅适用于采用 `vite-plugin-mock` 且缺少以下依赖的工程。已有 Mock 方案时沿用仓库现有配置。
 
 ```bash
 pnpm add -D mockjs vite-plugin-mock

@@ -28,7 +28,7 @@ export const vite: UserConfig = {
         "vue",
         "vitepress",
       ],
-      dts: resolve(__dirname, "../../types/auto-imports.d.ts"),
+      dts: resolve(import.meta.dirname, "../../types/auto-imports.d.ts"),
       eslintrc: {
         enabled: false,
       },
@@ -36,38 +36,30 @@ export const vite: UserConfig = {
 
     // 自动导入组件
     Components({
-      dirs: [resolve(__dirname, "../components")],
+      dirs: [resolve(import.meta.dirname, "../components")],
       extensions: ["vue"],
       include: [/\.vue$/, /\.md$/],
-      dts: resolve(__dirname, "../../types/components.d.ts"),
+      dts: resolve(import.meta.dirname, "../../types/components.d.ts"),
     }),
   ],
 
   // 路径别名
   resolve: {
     alias: {
-      "@": resolve(__dirname, "../../"),
-      "@components": resolve(__dirname, "../components"),
+      "@": resolve(import.meta.dirname, "../../"),
+      "@components": resolve(import.meta.dirname, "../components"),
     },
   },
 
   // 开发服务器配置
   server: {
     port: 8866,
-    host: true,
+    host: process.env.VITEPRESS_HOST || true,
   },
 
   // 构建配置
   build: {
     chunkSizeWarningLimit: 1000,
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          if (id.includes("@waline")) return "vendor-waline";
-          if (id.includes("node_modules")) return "vendor";
-        },
-      },
-    },
   },
 
   // 预优化依赖

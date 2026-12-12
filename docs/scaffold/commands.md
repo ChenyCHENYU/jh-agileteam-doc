@@ -1,10 +1,10 @@
 ---
-description: "脚手架提供 7 类命令：create（见 创建项目./create）、list、doctor、info、template validate、config、cache。除 cre…"
+description: "创建工程、检查环境、查看模板来源和管理本机缓存的 jh4j 命令。"
 ---
 
 # 命令参考
 
-脚手架提供 7 类命令：`create`（见 [创建项目](./create)）、`list`、`doctor`、`info`、`template validate`、`config`、`cache`。除 `create` 外均可加 `--json` 输出结构化结果，便于脚本消费。
+新建工程先看[创建项目](./create)。接手项目用 `info` 查已生成的来源，`list` 看可选模板，`doctor` 查运行环境。CLI 0.7 起可使用 `create --dry-run --json` 输出生成计划。
 
 ---
 
@@ -32,12 +32,12 @@ jh4j doctor --json
 
 | 检查项 | 要求 | 不满足的表现 |
 |--------|------|-------------|
-| Node.js | `^22.12.0 \|\| ^24.0.0`（22.12+ 的 22.x 或 24.x） | CLI 拒绝执行 / 模板初始化脚本兼容性风险 |
+| Node.js | `^22.13.0 \|\| ^24.0.0`（22.13+ 的 22.x 或 24.x） | CLI 拒绝执行 / 模板初始化脚本兼容性风险 |
 | pnpm | `>= 11.8.0` | doctor 报红；项目 `preinstall` 只允许 pnpm |
 | Git | 已安装且可用 | 模板拉取（Git 源）与 Git 初始化失败 |
 | 模板 runtime | 目标模板 `template.manifest.json` 声明的 `runtime.node` 范围匹配当前 Node | 模板初始化前即拦截，避免生成后才发现不兼容 |
 
-> 版本要求与 CLI `package.json` engines、doctor 源码三方一致；模板还可按需声明更严格的 runtime。
+> 默认体检侧重本机。`complete: false` 表示仍有未检查项。确需验证来源时可用 `jh4j doctor --template mobile.robot-h5 --network`，会访问远程模板并可能更新缓存。
 
 ---
 
@@ -55,11 +55,12 @@ jh4j info . --json
 ## template validate — 校验模板契约
 
 ```bash
+jh4j template inspect --template mobile.robot-h5 --json
 jh4j template validate ../jh4j-ui-template
 jh4j template validate ../../Robot_H5
 ```
 
-校验模板目录是否满足接入规范：`template.manifest.json` 字段完整、初始化脚本存在、生成元数据符合声明。模板维护者在发版前执行。
+`inspect` 查看模板参数、运行时和可选能力。`validate` 还会运行模板中的校验脚本，维护者应在确认模板来源后执行。
 
 ---
 
@@ -70,22 +71,20 @@ jh4j template validate ../../Robot_H5
 ```bash
 jh4j config list
 jh4j config get autoInstall
-jh4j config set autoInstall true
-jh4j config set autoGit false
-jh4j config set cacheTtlMinutes 120
-jh4j config unset cacheTtlMinutes
-jh4j config reset
 ```
+
+`config set`、`unset`、`reset` 均会改变本机后续创建的默认行为。单次试用优先用命令行参数，团队复用则按项目维护已脱敏的参数文件。
 
 | 配置项 | 说明 |
 | --- | --- |
 | `catalogFile` | 外部 Catalog JSON 文件 |
 | `templateSource` | 全局模板源覆盖；设置后不再自动尝试 Catalog 备用源 |
+| `templateRef` | 默认 Git 标签或分支覆盖 |
 | `npmRegistry` | npm Registry，必须能提供项目使用的企业定制包 |
 | `jhlcRegistry` | `@jhlc` 私有 Registry |
 | `autoInstall` | 创建后是否自动安装依赖，默认 `false`；通常保持默认 |
 | `autoGit` | 创建后是否初始化 Git 仓库 |
-| `cacheTtlMinutes` | 模板缓存有效期；`0` 表示每次刷新 |
+| `cacheTtlMinutes` | 显式 ref 的缓存有效期，`0` 表示每次刷新 |
 
 ### 环境变量
 
@@ -93,7 +92,8 @@ jh4j config reset
 | --- | --- |
 | `JH4J_HOME` | 修改 CLI 数据根目录（默认 `~/.jh4j`），影响 config 与 cache 位置 |
 | `JH4J_CATALOG_FILE` | 加载外部 Catalog，等价于配置项 `catalogFile` |
-| `JH4J_UI_TEMPLATE_SOURCE` | PC 模板专属源覆盖（移动端无专属变量，换源用 `config set templateSource` 全局覆盖或 Catalog `sources` 容灾） |
+| `JH4J_UI_TEMPLATE_SOURCE` | PC 模板专属源覆盖 |
+| `JH4J_MOBILE_TEMPLATE_SOURCE` | H5 模板专属源覆盖 |
 
 ---
 
@@ -105,16 +105,14 @@ jh4j config reset
 ~/.jh4j/cache/templates
 ```
 
-默认缓存有效期 60 分钟。缓存键由模板 `source + ref` 计算，不同镜像和不同分支互不覆盖。
+显式指定 ref 时，缓存默认有效期为 60 分钟。内置 `latest` 策略每次联网先核对正式标签和提交，命中相同提交才复用。
 
 ```bash
-jh4j cache list
 jh4j cache list --json
-jh4j cache clear
-jh4j create jh4j-ui-orders --no-cache
+jh4j create h5-demo --template mobile.robot-h5 --yes --offline --dry-run
 ```
 
-> 缓存根目录跟随 `JH4J_HOME`。模板源站切换、或怀疑拉到旧版本时，用 `--no-cache` 强制刷新。
+`--offline` 使用已有缓存或本地来源。`--no-cache` 跳过读取，获取成功后仍会更新缓存。`cache clear` 会影响当前 `JH4J_HOME` 下其他项目可用的离线模板，排查单次拉取优先用 `--no-cache`。
 
 ---
 

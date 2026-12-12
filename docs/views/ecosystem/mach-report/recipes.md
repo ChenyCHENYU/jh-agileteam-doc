@@ -1,25 +1,25 @@
 ---
 description: "MachReport 场景示例：生产日报完整宽表、工业标签 ReportLabelStudio 与 defineLabelReport、Excel 模板导入绑定、单元格编辑与数据核对、后端返回 RenderPlan、服务端复用与持久任务…"
+pageClass: mach-doc
+outline: 2
 ---
 
-# 场景示例
+# MachReport 场景示例
 
-<AuthorTag :authors="['CHENY']" />
+按报表形态选择示例。先看每一节的用途和接入点，代码可按需展开。首次接入可先看[最小报表接入示例](./getting-started#demo)。
 
-[[toc]]
-
-> 适用于 <NpmVersion pkg="@agile-team/mach-report" fallback="2.21.1" />。以下按业务场景精选；仓库 [docs](https://github.com/ChenyCHENYU/MachReport/tree/main/docs) 与 [examples](https://github.com/ChenyCHENYU/MachReport/tree/main/examples) 有完整专题。
-
-## ① 生产日报：完整宽表
+## 生产日报 · 完整宽表 {#_1-生产日报-完整宽表}
 
 列数很多时用宽表，避免把所有列挤进一张纸：
+
+::: details 查看实现代码
 
 ```ts
 import { createTableTemplate, defineReport, machReportPlugin } from "@agile-team/mach-report/vue";
 
 const dailyReport = createTableTemplate({
   layout: "wide",
-  title: "炼钢生产日报",
+  title: "生产日报",
   columns: [
     { header: "日期", field: "date", widthMm: 32 },
     { header: "班组", field: "team", widthMm: 24 },
@@ -41,16 +41,33 @@ app.use(machReportPlugin, {
 });
 ```
 
+:::
+
 行为要点：宽表默认 100% 预览、横向滚动；Excel 导出自动把同一逻辑表还原为**一张连续 Sheet**（保留全部列、行与原始值，重复页头只写一次）；宽表 Excel 打印纸型在配置 `xlsx: { paperSize: "a3" }` 中选配，不改变数据列宽。
 
-## ② 工业标签与材料标识
+## 工业标签与材料标识 {#_2-工业标签与材料标识}
 
-成品样式和自由设计共用同一工作台——直接传记录与字段契约，包内完成标签设计、真实码图、逐记录预览与原尺寸输出：
+从 `/designer` 引入标签工作台，传入材料记录和字段定义。切换两条记录，检查标签上的编号和钢种是否跟随变化。编号字段用文本类型，保留前导零。
+
+::: details 查看实现代码
 
 ```vue
 <script setup lang="ts">
-import { ReportLabelStudio } from "@agile-team/mach-report/vue";
+import { ReportLabelStudio } from "@agile-team/mach-report/designer";
 import "@agile-team/mach-report/vue/style.css";
+
+const materials = [
+  { id: "0001", grade: "304", weight: 1260 },
+  { id: "0002", grade: "316L", weight: 980 },
+];
+const materialContract = {
+  rowKey: "id",
+  fields: [
+    { field: "id", label: "材料编号", type: "text" as const, semanticRole: "identifier" as const },
+    { field: "grade", label: "钢种", type: "text" as const },
+    { field: "weight", label: "重量（kg）", type: "number" as const },
+  ],
+};
 </script>
 
 <template>
@@ -63,9 +80,13 @@ import "@agile-team/mach-report/vue/style.css";
 </template>
 ```
 
-固定标签批量交付用报表定义（数据来源 `rows` 或 `load` 二选一）：
+:::
+
+需要按固定版式批量生成标签时，将标签模板和取数接口注册到应用。沿用上面的 `materialContract`，将 `labelTemplate`、`labelApi` 换成项目里的模板和接口。已持有本地记录时可以用 `rows: materials` 替代 `load`。
 
 ```ts
+import { defineLabelReport, machReportPlugin } from "@agile-team/mach-report/vue";
+
 app.use(machReportPlugin, {
   reports: {
     "material-labels": defineLabelReport({
@@ -77,59 +98,95 @@ app.use(machReportPlugin, {
 });
 ```
 
-标签模板支持逐记录字段绑定、多版相邻与份数；QR/条码经 `/codes` 入口用 BWIPP 生成**真实码图** PNG（静区/模块/载荷有界，禁止假码）。
+标签的纸张尺寸、版数、二维码与条码配置见[工业标签指南](https://github.com/ChenyCHENYU/MachReport/blob/main/docs/LABELS.md)。
 
-## ③ Excel 模板导入：业务报表变模板
+## Excel 模板导入 · 业务报表变模板 {#_3-excel-模板导入-业务报表变模板}
 
-把业务部门维护的 Excel 直接转换为可版本化模板：
+只预览 Excel 时，使用 `importExcelTemplate()` 返回的 `template`。需要把样例行换成接口数据时，再用 `bindExcelTemplate()` 指定表头、明细和字段顺序。下面以「出库明细」工作表为例，A、B、C 列依次为订单号、材料和数量。
+
+::: details 查看实现代码
 
 ```ts
-import { importExcelTemplate } from "@agile-team/mach-report/xlsx";
+import { bindExcelTemplate, importExcelTemplate } from "@agile-team/mach-report/xlsx";
 
-const file = input.files?.[0];
-if (file) {
-  const result = await importExcelTemplate(await file.arrayBuffer(), {
-    sheet: 0,                       // 多 Sheet 会话可复用、可取消预检
-    binding: {
-      title: "A1:H1",               // 标题区
-      header: "A3:H3",              // 表头区
-      detail: "A4:H100",            // 明细区 → detail 数据集
-      footer: "A101:H102"           // 页尾区
-    }
-  });
-  // result.template 可注册进 reports，或交给设计器继续调整
+async function createOutboundTemplate(file: File) {
+  const sheet = "出库明细";
+  const imported = await importExcelTemplate(file, { sheets: [sheet], range: "A1:C4" });
+  const bound = bindExcelTemplate(imported, [{
+    sheet,
+    dataset: "detail",
+    header: "A3:C3",
+    detail: "A4:C4",
+    columns: ["id", "material", "quantity"],
+    rowKey: "id",
+  }]);
+  return bound.template;
 }
 ```
 
-支持混合字体与只读富文本、PNG/JPEG Logo、完整索引色、合并样式与缓存公式值转换；预览组件也可用 `excelImport: true` 开启工具栏入口，或编程式 `report.importExcel(input, options)`。成功导入替换当前预览并发出 `template-import` 事件，**不调用业务写接口**——是否持久化模板由应用决定。
+:::
 
-## ④ 单元格编辑与数据核对
+将返回的模板交给 `createLocalFetcher()`，用 `datasets.detail` 传入业务行。实际工作表名、范围和列数要与文件一致。按序号选择第一张工作表时用 `sheets: [1]`。预览组件也可通过 `:excel-import="true"` 打开导入入口，监听 `template-import` 取得结果。[Excel 导入与业务绑定](https://github.com/ChenyCHENYU/MachReport/blob/main/docs/EXCEL_IMPORT.md)
 
-默认只读；开启编辑后走"原子事务 + 差异审阅"闭环：
+## 单元格编辑与数据核对 {#_4-单元格编辑与数据核对}
+
+出库明细只允许改数量。用 `listOptions.rowKey` 指定稳定的业务主键，再通过 `context.source` 判断数据集与列。双击数量，输入负数应看到校验提示，输入有效数量后可点击「撤销」。示例仅修改本地预览。
+
+::: details 查看实现代码
 
 ```vue
-<MachReportPreview
-  ref="report"
-  report-id="outbound"
-  :editable="{
-    canEdit: (cell) => cell.datasetId === 'detail' && userCanEdit(cell.field),
-    validate: async (value, cell) => (await checkQty(value) ? true : '数量超出库存'),
-    save: async (changes) => { await outboundApi.saveCells(changes); }
-  }"
-  @cell-edit="onEdit"
-/>
+<script setup lang="ts">
+import {
+  ReportPreview, createLocalFetcher, createTableTemplate, useMachReport,
+  type ReportEditingOptions,
+} from "@agile-team/mach-report/vue";
+import "@agile-team/mach-report/vue/style.css";
+
+const report = useMachReport();
+const template = createTableTemplate({
+  title: "出库明细",
+  listOptions: { rowKey: "id" },
+  columns: [
+    { field: "id", header: "订单号", editable: false },
+    { field: "quantity", header: "数量", valueType: "number", editable: true },
+  ],
+});
+const fetcher = createLocalFetcher({
+  outbound: { template, datasets: { detail: [{ id: "SO-001", quantity: 12 }] } },
+});
+const editing: ReportEditingOptions = {
+  requireSource: true,
+  canEdit: ({ source }) => source?.datasetId === "detail" && source.field === "quantity",
+  validate(edit) {
+    if (typeof edit.value !== "number" || !Number.isInteger(edit.value) || edit.value < 0) {
+      return "数量必须是非负整数";
+    }
+  },
+};
+</script>
+
+<template>
+  <button type="button" @click="report.undo()">撤销</button>
+  <ReportPreview :ref="report.ref" report-id="outbound" :fetcher="fetcher" :editable="editing" height="420px" />
+</template>
 ```
 
-配套数据工具（`/vue` 侧栏能力，同一份模板与数据源）：
+:::
+
+**接入保存接口。** 在 `editing` 中提供 `save(edit, operation)` 可保存单格。支持批量粘贴时，用 `saveBatch(batch, operation)` 一次提交 `batch.requestId` 和 `batch.edits`，由服务端整批校验和保存。将 `operation.signal` 交给请求库，保存失败时抛出错误。撤销和重做也会经过保存逻辑。[编辑与保存契约](https://github.com/ChenyCHENYU/MachReport/blob/main/docs/CELL_EDITING.md)
+
+需要核对多条记录时，可以按任务选择数据工具。
 
 - **安全预填**：`createReportPrefill`——只补空白、稳定业务身份、应用前冲突检查；
 - **期间对比**：`compareReportData`——两份快照按键增删变化、精确差额/容差/比率；
 - **整批校验**：`validateReportDataset / assertReportValidation`——整批候选检查；
 - 状态：`state.dirty`（本次计划有净修改）、`state.saving`、`report.undo() / redo()`、差异审阅定位 `focusField({ tableId?, datasetId?, field })`。
 
-## ⑤ 后端返回渲染计划（PlanFetcher）
+## 后端返回渲染计划（PlanFetcher） {#_5-后端返回渲染计划-planfetcher}
 
 后端已用引擎生成 `RenderPlan`（或异构后端自行排版）时，前端只做展示：
+
+::: details 查看实现代码
 
 ```ts
 import { machReportPlugin, type PlanFetcher } from "@agile-team/mach-report/vue";
@@ -148,7 +205,9 @@ const fetcher: PlanFetcher = async ({ reportIds, params, signal }) => {
 app.use(machReportPlugin, { fetcher });
 ```
 
-## ⑥ 服务端复用与持久任务
+:::
+
+## 服务端复用与持久任务 {#_6-服务端复用与持久任务}
 
 同一套计划与受控输出路径在 Node 侧复用（`/server`、`/server/node`）：
 
@@ -162,23 +221,29 @@ app.use(machReportPlugin, { fetcher });
 
 Java 后端可按 [OpenAPI 契约 + Java 参考客户端](https://github.com/ChenyCHENYU/MachReport/tree/main/examples/server-java-node) 直连 Node 执行器；真实 HTTP 验证覆盖精度、错误、取消、下载与混合并发。
 
-## ⑦ 查询参数：级联与远程字典
+## 查询参数 · 级联与远程字典 {#_7-查询参数-级联与远程字典}
 
-模板 `params` 自动生成查询面板；多选、完整叶节点级联与数值范围保留规范 JSON wire：
+选择厂别后再加载该厂的产线。模板用 `dependsOn` 声明依赖，页面通过 `:load-param-options="loadParamOptions"` 提供字典加载函数。把下面的 `parameters` 传给模板的 `params` 或预览组件的 `param-defs`，并将 `productionApi.lines` 换成实际接口。
 
 ```ts
-const template = createTemplate()
-  .params([
-    { field: "plant", label: "厂别", type: "enum", defaultValue: "ALL",
-      cascader: { source: "plants" } },           // 厂别 → 产线级联
-    { field: "dateRange", label: "日期范围", type: "dateRange" },
-    { field: "qty", label: "数量范围", type: "numberRange" }
-  ])
-  .page("a4")
-  .build();
+import type { ReportParamDef, ReportParamOptionsLoader } from "@agile-team/mach-report/vue";
+
+const parameters: ReportParamDef[] = [
+  { field: "plant", label: "厂别", type: "select", required: true,
+    options: [{ label: "一厂", value: "A" }, { label: "二厂", value: "B" }] },
+  { field: "line", label: "产线", type: "select", optionsSource: "lines", dependsOn: ["plant"] },
+  { field: "dateRange", label: "日期范围", type: "dateRange" },
+  { field: "qty", label: "数量范围", type: "numberRange" },
+];
+
+const loadParamOptions: ReportParamOptionsLoader = async ({ source, params, query, limit, signal }) => {
+  if (source !== "lines" || !params.plant) return [];
+  const lines = await productionApi.lines({ plant: params.plant, query, limit }, { signal });
+  return lines.map(line => ({ label: line.name, value: String(line.id) }));
+};
 ```
 
-首次缺少必填条件时显示填写引导并等待查询；提交后标明具体字段并聚焦首个问题项；原始 `fetcher + paramDefs` 与编程式 `setParams` 同样在请求前校验。
+切换厂别后，已选的产线会清空。若希望在一个控件中逐级选择厂别与产线，用 `type: "cascader"` 和带 `children` 的选项树，查询值为完整叶节点路径的 JSON 字符串。[参数类型与远程字典](https://github.com/ChenyCHENYU/MachReport/blob/main/docs/PARAMETERS.md)
 
 ## 更多专题
 

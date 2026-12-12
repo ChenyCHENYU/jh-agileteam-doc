@@ -1,12 +1,12 @@
 ---
-description: "wl-skills-gate 质量执行与裁决层：Hook 分档检查、机械修复复扫、九维 Code Review、GitLab/Jenkins 接线、飞书通知闭环；复用五包检查器，不调用大模型…"
+description: 配置 wl-skills-gate，核对提交检查、代码评审证据和流水线中的交付结果。
 ---
 
-# wl-skills-gate — 质量门（Gate）
+# Gate 工程质量门 · wl-skills-gate {#wl-skills-gate-—-质量门-gate}
 
 <AuthorTag :authors="['CHENY']" />
 
-[[toc]]
+确认哪些条件必须满足，请先看[九维要求和交付验收](/views/guide/delivery)。本页讲工程接入和检查结果，汇总测试报告请查[测试门禁](/views/testing/metrics)。
 
 > 质量执行与裁决层：复用项目已有检查器和适用的 WL 规则包（Kit/UI/BD/Test/Design），把**检查、报告、机械修复、复扫和通知**全部交给脚本执行——不调用大模型 API。npm 已发布 <NpmVersion pkg="@agile-team/wl-skills-gate" fallback="0.13.19" />，Source-Available 授权（商用需书面授权）。
 

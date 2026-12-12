@@ -34,7 +34,7 @@ scripts/validate-template.mjs
   "version": "1.1.0",
   "category": "frontend",
   "runtime": {
-    "node": "^22.15.0 || ^24.0.0",
+    "node": "^22.13.0 || ^24.0.0",
     "recommendedNode": "24",
     "packageManager": "pnpm@11.8.0"
   },
@@ -45,8 +45,8 @@ scripts/validate-template.mjs
     "devServerPort": 8001,
     "localBackendUrl": "http://localhost:10010",
     "localPublicUrl": "http://localhost:8002",
-    "npmRegistry": "http://172.18.248.130/",
-    "jhlcRegistry": "http://172.18.248.130/"
+    "npmRegistry": "https://registry.example.invalid/",
+    "jhlcRegistry": "https://registry.example.invalid/"
   },
   "features": [
     {
@@ -131,7 +131,7 @@ CLI（`template.manifest.json` 的 `entry`）与直接 `git clone` 后执行 `pn
 
 - 支持交互模式与 `--yes` 非交互模式
 - 支持 `--config <json>` 读取创建参数、`--created-by` 记录来源
-- 支持 `--no-standards` 移除 `git-standards` 对应配置、开发依赖与 lockfile
+- 按模板声明处理 `--no-standards`。PC 模板精简开发依赖时重建锁文件，H5 模板保留锁文件和静态检查
 - 只修改结构化配置、项目名称、业务目录和 `.jhlc/project.json`，**不修改业务代码**
 
 ---

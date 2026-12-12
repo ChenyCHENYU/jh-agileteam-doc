@@ -1,12 +1,10 @@
 ---
-description: "版本：v1.0.2 · 9 条设计规范 + 10 个 AI Skill + 16 个 Copilot Prompt，支持 10 种 AI 编辑器，机器语义双轨验证（M/J）+…"
+description: 使用设计技能包整理需求和原型，检查流程图、需求说明、数据库和接口设计。
 ---
 
 # @agile-team/wl-skills-design — 产品设计 AI 技能包
 
-> 版本：v1.0.2 · 9 条设计规范 + 10 个 AI Skill + 16 个 Copilot Prompt，支持 10 种 AI 编辑器，机器语义双轨验证（[M]/[J]）+ verify CLI 四域机械校验（spec / flowchart / db / api）
-
----
+<NpmVersion pkg="@agile-team/wl-skills-design" fallback="1.0.2" /> · [设计规范](./design-standards/) · [交给开发的资料清单](/views/guide/detailed-design#deliverables)
 
 ## 这是什么？
 
@@ -23,23 +21,23 @@ wl-skills-design（需求设计）→ wl-skills-kit（前端代码）→ wl-skil
 
 ## 快速开始
 
+先在目标设计项目核对 `@agile-team/wl-skills-design` 开发依赖。安装执行器后按实际宿主预览接入，以下以 Codex 为例。
+
 ```bash
-# 安装到设计项目
-npx @agile-team/wl-skills-design
-
-# 更新到最新版本（本地改动自动备份为 .bak）
-npx @agile-team/wl-skills-design update
-
-# 预览安装内容
-npx @agile-team/wl-skills-design --dry-run
-
-# 四域机械验证（v0.10.0+：spec / flowchart / db / api 的 [M] 项由 CLI 直接执行）
-npx @agile-team/wl-skills-design verify spec
-npx @agile-team/wl-skills-design verify db
-npx @agile-team/wl-skills-design verify api
+npx --no-install wl-skills-design init --hosts codex --dry-run
 ```
 
-安装完成后，直接在 AI 对话中描述设计需求即可触发对应 Skill。
+确认计划后去掉 `--dry-run` 初始化。已有项目先用 `update --dry-run` 查看差异。进入项目后核对宿主，再按设计资料选择检查。
+
+```bash
+npx --no-install wl-skills-design doctor-host --host codex --json
+npx --no-install wl-skills-design verify spec --target .
+npx --no-install wl-skills-design verify flowchart --file docs/flowchart/input.drawio
+npx --no-install wl-skills-design verify db --target .
+npx --no-install wl-skills-design verify api --target .
+```
+
+流程图示例路径需要替换为实际文件。检查结果中需人工判断的业务语义交给设计评审确认。
 
 ---
 
@@ -53,7 +51,7 @@ npx @agile-team/wl-skills-design verify api
 | **内容** | 纯结构 + `{占位符}`，零业务数据 | 真实场景填好的内容 |
 | **AI 怎么用** | 复制后替换占位符开始写 | 生成后对照自检，且**必须做得不低于它** |
 
-> 模板告诉 AI「该有哪些结构」，样例告诉 AI「好到什么程度才算达标」。样例源自真实项目（如烟台华新数智化改造），规范升级时同步抬高。
+> 写作时用模板确定结构，检查时参考脱敏样例的颗粒度。规则、字段和业务值以本项目的评审记录为准。
 
 ---
 
@@ -214,51 +212,18 @@ npx @agile-team/wl-skills-design verify api
 
 ## 安装后的项目结构
 
-```
-你的设计项目/
-├── .github/
-│   ├── copilot-instructions.md       AI 主入口
-│   ├── standards/                    9 条设计规范 + index.md 门控
-│   ├── skills/                       10 个 Skill（扁平目录）
-│   │   ├── _manifest.json            机器可读执行路由（触发词/状态/上下文/输出/闭环）
-│   │   ├── _registry.md              触发词路由表（人读索引）
-│   │   ├── _compat/                  多编辑器适配源
-│   │   ├── requirements-flowchart/   流程图（SKILL + USAGE + templates + examples）
-│   │   ├── requirements-spec-doc/    需求说明书
-│   │   ├── requirements-prototype/   原型标注
-│   │   ├── data-database-design/     数据库设计
-│   │   ├── api-interface-design/     接口设计
-│   │   ├── cross-design-review/      集成评审
-│   │   ├── cross-glossary/           术语词典
-│   │   ├── cross-change-impact/      变更影响分析
-│   │   ├── code-architecture/        代码结构设计（AC01–AC20）
-│   │   └── doc-intake/               半成品文档接入
-│   ├── prompts/                      16 个 Copilot Prompt
-│   └── guides/                       使用指南
-├── CLAUDE.md / AGENTS.md             Claude / Agents 规则
-├── .cursorrules / .windsurfrules     Cursor / Windsurf 规则
-└── .kiro / .trae / .qoder            Kiro / Trae / Qoder 规则
-```
+默认 `compact` 模式只在项目中生成所选宿主的必要入口和安装状态。技能、规范、样例与模板保留在包内。
 
-> 每个 Skill 目录的标准形态：`SKILL.md`（AI 触发层）+ `USAGE.md`（人读说明）+ `sub/`（Sub-Skill）+ `templates/`（空白模板）+ `examples/`（真实样例）。
+| 要核对什么 | 查看位置 |
+| --- | --- |
+| Codex 原生入口 | `.agents/skills/wl-skills-design/SKILL.md` |
+| 选中的宿主和集成方式 | `package.json` 的 `wlSkills` 或 `.wl-skills/config.json` |
+| 安装状态和运行记录 | `.wl-skills/state/design/` |
+| 本次任务要读的设计规范与样例 | `task` 返回的资源路径 |
 
----
+## 多编辑器支持 {#多编辑器支持-10-种}
 
-## 多编辑器支持（10 种）
-
-| 编辑器 | 配置文件 |
-|--------|---------|
-| GitHub Copilot | `.github/copilot-instructions.md` |
-| Claude Code | `CLAUDE.md` |
-| Cursor | `.cursorrules` + `.cursor/rules/conventions.mdc` |
-| Windsurf | `.windsurfrules` |
-| Cline | `.clinerules` |
-| Kiro | `.kiro/steering/conventions.md` |
-| Trae | `.trae/rules/conventions.md` |
-| Generic Agents | `AGENTS.md` |
-| Qoder | `.qoder/rules/conventions.md` |
-
----
+用 `--hosts` 指定实际要接入的编辑器，例如 `--hosts codex,claude,zcode`。只有显式选择 `--integration expanded` 时才展开更多项目文件。检查每个宿主的入口并在实际任务中核对执行结果。
 
 ## 五包协作关系
 

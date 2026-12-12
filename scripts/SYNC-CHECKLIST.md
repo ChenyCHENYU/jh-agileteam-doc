@@ -9,7 +9,7 @@
 |------|--------|-------------|
 | `docs/.vitepress/components/PackagesTable/data.ts` | 对应包 `version`；若 Skill/MCP 数量变化同步 `siteStats`（skills/mcp/rules 及注释算式） | 指南五包表、首页统计卡、首页卡片文案、生态看板五包兜底版本（已从此派生） |
 | `docs/.vitepress/components/LevelsTable/data.ts` | 仅当 L 级状态变化（如 L5 转正） | 指南、最佳实践总览三处 |
-| `scripts/gen-site-data.mjs` 的 `PACKAGES` | 新增公共 npm 包时登记（发版数统计口径） | 首页 release-count.json |
+| `docs/.vitepress/components/EcosystemTable/data.ts` | 新增包时按用途加入工程生态或开源工具，标明是否使用内部源 | 工程生态、开源工具目录 |
 
 ## 二、硬编码同步点（按包逐个改）
 
@@ -45,6 +45,8 @@ pnpm build        # 含 sidebar 校验（导航坏链失败）+ 死链检查 + �
 - 团队成员头像：新增成员时 data.ts 里先写 dicebear URL 即可，构建链会自动 `localize-avatars`（下载到 `public/avatars/` 并改写为本地路径，幂等）；建议构建后把改写结果一并提交。
 
 ## 六、mbase 文档同步（基座 docs 更新时）
+
+先执行 `node scripts/sync-mbase-docs.mjs --dry-run` 核对变更范围。脚本将已知项目域名替换为示例域名，并在写入前检查全部源文档。遇到未处理的项目标识或内网 IP 时先补充脱敏映射。确认目标页没有需要保留的本地改动后再执行同步。
 
 ```bash
 node scripts/sync-mbase-docs.mjs

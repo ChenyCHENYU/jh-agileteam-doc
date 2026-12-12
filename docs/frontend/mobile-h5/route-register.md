@@ -18,40 +18,40 @@ description: "触发词：注册路由 / 添加菜单 / 注册页面"
 
 ## 注册规则
 
-### 子页面路由 → `src/router/modules.ts`
+### 子页面路由 → `src/router/modules.mjs` {#子页面路由-→-src-router-modules-ts}
 
-在 `routeModuleList` 数组末尾追加：
+通用业务放在 `businessRoutes`。以下是模板已有的客户档案详情路由，新增页面时换成自己的路径、组件名与权限入口。
 
-```ts
+```js
 {
-    path: '/customerArchive',
-    name: 'CustomerArchive',       // 必须与 defineOptions({ name }) 一致
-    meta: {
-        title: '客户档案',
-        keepAlive: false,
-    },
-    component: () => import('@/views/customer/archive/index.vue'),
-},
+  path: '/customerDetail',
+  name: 'CustomerDetail',
+  meta: {
+    permissionPath: '/customerArchive',
+    title: '客户档案详情',
+  },
+  component: () => import('@/views/demo/customer/detail.vue'),
+}
 ```
 
-### TabBar 主页 → `src/router/menu.ts`
+### TabBar 主页 → `build/app-profiles.json` {#tabbar-主页-→-src-router-menu-ts}
 
-```ts
+按目标预设选择已注册的完整路由路径。模板的 `standalone` 预设如下。
+
+```json
 {
-    path: '/customer',
-    name: 'Customer',
-    meta: {
-        title: '客户',
-        icon: 'ph:user-list-bold',
-        keepAlive: true,
-    },
-    component: () => import('@/views/customer/index.vue'),
-},
+  "home": "/dashboard",
+  "tabs": ["/dashboard", "/customerArchive", "/mine"],
+  "account": true,
+  "demos": false
+}
 ```
+
+`integrated` 默认由宿主提供导航。调整 `home` 或 `tabs` 后运行 `pnpm template:validate`，再用实际账号验证菜单是否可见、从详情返回能否恢复列表。
 
 ### 详情 / 表单子页面
 
-只注册在 `modules.ts`，不注册菜单。
+详情页可沿用列表的 `permissionPath`。新增和编辑共用表单时，按任务分别配置 `permissionAction.create` 和 `permissionAction.edit`。仅需从列表进入的页面无需加入 Tab。
 
 ---
 

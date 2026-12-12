@@ -1,46 +1,38 @@
 ---
-description: "移动端 H5 Skills 使用指南：@robot-h5/core 与 wl-skills-kit 的安装和调用方式。"
+description: "使用 Robot H5 项目内置的七项 Skill，核对路由、Mock、应用预设和联调结果。"
 ---
 
 # 移动端 H5 Skills 使用指南
 
 <AuthorTag :authors="['XieFei','MaJiaRui']" />
 
-> `@robot-h5/core` + `wl-skills-kit` — 移动端 H5 Skill 的安装和使用指南。
-
 ## 安装与初始化
 
-移动端 Skill 体系以 **Robot_H5** 项目（Vue 3.5 + Vite 7 + Vant 4）为参考实现。与 PC 端共用同一套 `wl-skills-kit` 安装器，但规则文件、模板产物按移动端特性裁剪。
+用[脚手架创建 H5 工程](/scaffold/create)，或打开已有 H5 业务仓库。先确认项目根目录和分支，再检查工程自带的 AI 规则。
 
 ### 环境前置
 
+新模板使用 Node.js 22.13 起的 22.x 或 24.x，推荐 24。按 `package.json` 的 `packageManager` 选择 pnpm，模板指定 `pnpm@11.8.0`。在有锁文件的工程中执行以下命令。
+
 ```bash
-node >= 20.0.0
-pnpm >= 10.0.0
+node --version
+pnpm --version
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
 ### 安装 Skill 体系
 
-```bash
-# 工程化前置（Git 提交规范）
-npx @robot-admin/git-standards init
-
-# 导入移动端规则文件 + 7 个 Skill（在 Robot_H5 根目录执行）
-npx @agile-team/wl-skills-kit
-```
-
-安装后生成 `.github/skills/` 7 个 Skill 目录，并写入 `.github/copilot-instructions.md`、`.cursorrules`、`.windsurfrules`、`CLAUDE.md`、`AGENTS.md` 五个同源规则文件，Copilot / Cursor / Windsurf / Claude Code 均可自动加载。
+Robot H5 已在 `AGENTS.md` 登记七项 Skill。以新增页面为例，先检查 `.github/skills/page-codegen/skills.md` 和 `.github/skills/route-register/skills.md`，再让编辑器按目标页面加载对应规则。存量分支缺少这些文件时，先跟项目维护者核对模板来源和分支。完整清单见[H5 Skills 集合](./skills)。
 
 ### 与 PC 端初始化的关键差异
 
-| 维度 | PC 端 | 移动端 H5 |
-|------|-------|----------|
-| 组件库依赖 | Element Plus + `@jhlc/common-core` | **Vant 4**（`unplugin-vue-components` 自动引入） |
-| 能力包 | `@jhlc/common-core` 平台能力 | **`@robot-h5/core`** — 15 个设备 Hook（拍照/定位/扫码/NFC/签名…） |
-| 文件规范 | 四文件分离（含 `api.md`） | **三文件分离**（`.vue` 禁止 `<style>` 块，样式独立到 `index.scss`） |
-| 页面布局 | 表格行布局（BaseTable + AGGrid） | **卡片布局**（Vant 卡片 + primary/secondary/tags/meta 分层） |
-| 样式体系 | Windi CSS + SCSS | **UnoCSS + SCSS + `--ds-*` 设计令牌**（禁止硬编码颜色） |
-| 环境模式 | 单一部署 | **standalone / integrated 双模式**（`VITE_APP_MODE` 切换） |
+| 任务 | 在 H5 工程中查哪里 |
+| --- | --- |
+| 业务页面与样式 | 同类页面的 `index.vue`、`index.scss`、`data.ts`，以及移动端 Vant 组件和设计令牌 |
+| 路由与入口 | `src/router/modules.mjs` 定义页面，`build/app-profiles.json` 选择首页、Tab 和账号模块 |
+| 运行环境 | `build/environments.json` 决定接口、部署路径和可信宿主来源 |
+| 设备与宿主 | [@robot-h5/core](./h5-core/) 提供设备能力，[移动基座](../mobile-uniapp/)提供宿主接入约定 |
 
 ::: tip 钉钉 / 微信 WebView
 Robot_H5 可运行于钉钉、微信 WebView 及原生 App 内嵌。钉钉 JSAPI 桥接与鉴权细节参见 [钉钉集成](../mobile-uniapp/dingtalk)。
@@ -50,7 +42,7 @@ Robot_H5 可运行于钉钉、微信 WebView 及原生 App 内嵌。钉钉 JSAPI
 
 ## 工作流 A：从原型生成 H5 页面（最常用）
 
-> 一个移动端模块（3-5 个页面），约 5-8 分钟出完整代码（含 Mock）。
+以新增一个列表、详情和录入表单为例，先确认字段、编辑权限与返回行为。
 
 ```
 Step 1  发送 Axure HTML / 设计稿 / 截图描述
@@ -71,10 +63,10 @@ Step 6  mock-gen → 输出 mock/{module}.ts + data.ts 常量
 Step 7  page-codegen → 输出 views/{domain}/{module}/ 三文件组
         index.vue（模板+逻辑）+ index.scss（BEM+令牌）+ data.ts（类型+常量）
 
-Step 8  route-register → 注册到 router/modules.ts 或 menu.ts
-        Hash/History 双模式；Uniapp 项目写 pages.json
+Step 8  route-register → 在 src/router/modules.mjs 注册业务路由
+        如需首页或 Tab 入口，同步核对 build/app-profiles.json
 
-Step 9  启动验证：pnpm dev → Mock 数据自动生效（VITE_USE_MOCK=true）
+Step 9  运行 pnpm type-check 和 pnpm template:validate，再用 pnpm dev 验证页面与 Mock
 ```
 
 > **与 PC 端的差异**：移动端将 PC 端的 `api-contract` 拆为 **api-spec（规格文档）+ api-contract（代码）** 两步，并把 **mock-gen、route-register** 各独立为一步。
@@ -90,14 +82,13 @@ Step 1  生成 Mock
         "生成 mock" / "补充模拟数据" → ⑥ mock-gen
         产出 mock/{module}.ts（端点）+ data.ts 常量池
 
-Step 2  本地开发联调
-        .env.development 保持 VITE_USE_MOCK=true
-        pnpm dev → 页面请求被 vite-plugin-mock 拦截，返回常量池数据
+Step 2  本地验证
+        pnpm dev 默认使用 demo 预设，核对 /api 请求、异常分支和列表刷新
 
-Step 3  切换真实接口
-        修改 .env.{test|uat} 中 VITE_USE_MOCK=false
-        确认 VITE_API_BASE_URL 指向后端网关（如 172.28.99.172:9000）
-        pnpm build:test → 对接测试环境
+Step 3  联调真实接口（按运行方式二选一）
+        独立 H5 在 Bash / Git Bash 中执行 ROBOT_H5_PROFILE=standalone pnpm dev
+        基座子应用执行 pnpm dev:integrated，使用 SIT 配置从宿主进入
+        核对网络请求的目标环境、菜单权限与登录状态
 ```
 
 ::: warning Mock 数据规范
@@ -134,18 +125,10 @@ Step 4  输出审计报告 + 结论（✅ 通过 / ❌ 存在 P0）
 
 | 维度 | PC 端 | 移动端 H5 |
 |------|-------|----------|
-| Skill 数量 | 13 个 | **7 个**（聚焦代码生成链路） |
-| 双线入口 | prototype-scan + spec-doc-parse | 仅 prototype-scan |
-| 接口处理 | api-contract 一步到位 | **api-spec + api-contract 两步** |
-| Mock 生成 | page-codegen 内置 | **mock-gen 独立 Skill**（双产物） |
-| 路由/菜单 | menu-sync（对接后端权限系统） | **route-register**（本地路由注册） |
-| 数据同步 | menu / dict / permission-sync | 无（移动端不走后端权限系统） |
-| 组件库 | Element Plus + `@jhlc/common-core` | **Vant 4** |
-| 路由 | vue-router + Module Federation | vue-router（Hash/History）/ pages.json（Uniapp） |
-| 状态管理 | Pinia（federation shared） | **Pinia + persistedstate**（user/theme 持久化加密） |
-| 样式 | Windi CSS + SCSS | **UnoCSS + SCSS + `--ds-*` 令牌** |
-| 页面布局 | 表格行布局 | **卡片布局**（Liquid Glass 设计语言） |
-| 文件规范 | 四文件分离 | **三文件分离**（禁 `<style>` 块） |
+| 规则来源 | 目标 PC 项目已接入的 Kit | H5 项目 `AGENTS.md` 指向的规则文件 |
+| 接口与 Mock | 按 PC 项目接口契约执行 | `api-spec` 与 `api-contract` 分开处理，`mock-gen` 提供演示数据 |
+| 菜单与路由 | 平台菜单与模块联邦 | 本地注册路由，正式预设核对服务端菜单与操作权限 |
+| 页面交互 | 查询区、工具栏、表格等 | 移动列表、表单、安全区和宿主返回 |
 
 ---
 

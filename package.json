@@ -20,13 +20,12 @@
   "scripts": {
     "dev": "vitepress dev docs",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
-    "build": "pnpm typecheck && node scripts/gen-site-data.mjs && node scripts/localize-avatars.mjs --rewrite && node scripts/check-sidebar.mjs && node scripts/check-data.mjs && node scripts/check-team-data.mjs && node scripts/check-links.mjs && vitepress build docs && node scripts/fix-sitemap.mjs && node scripts/check-bundle.mjs && node scripts/check-anchors.mjs",
+    "build": "pnpm typecheck && node scripts/localize-avatars.mjs --check && node scripts/check-sidebar.mjs && node scripts/check-data.mjs && node scripts/check-team-data.mjs && node scripts/check-links.mjs && vitepress build docs && node scripts/fix-sitemap.mjs && node scripts/check-bundle.mjs && node scripts/check-anchors.mjs",
     "preview": "vitepress preview docs",
     "check:sidebar": "node scripts/check-sidebar.mjs",
     "check:anchors": "node scripts/check-anchors.mjs",
     "check:data": "node scripts/check-data.mjs",
     "check:links": "node scripts/check-links.mjs",
-    "gen:data": "node scripts/gen-site-data.mjs",
     "check:fallback": "node scripts/check-fallback.mjs",
     "avatars:local": "node scripts/localize-avatars.mjs --rewrite",
     "check:team": "node scripts/check-team-data.mjs"

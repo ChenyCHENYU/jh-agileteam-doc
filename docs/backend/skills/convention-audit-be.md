@@ -19,11 +19,11 @@ description: "只发现和解释问题，不修改源码。确定性结果来自
 wl-skills-bd validate src/main --format sarif --output reports/backend.sarif
 
 # 2. 按任务子集（增量开发只看相关规则）
-wl-skills-bd validate src/main --task add-api
+wl-skills-bd validate src/main --rules B1,B2,B5,B8,B12,B20
 
 # 3. 变更审查统一质量门（v0.24：规则+基线+豁免+断言+供应链+覆盖率）
-wl-skills-bd review run --module <模块名>
-wl-skills-bd review baseline          # 冻结历史基线，之后只拦新增
+wl-skills-bd review run --module order
+wl-skills-bd review baseline plan --json  # 预览历史基线差异
 ```
 
 ## 输出怎么读
@@ -37,10 +37,10 @@ wl-skills-bd review baseline          # 冻结历史基线，之后只拦新增
 
 ## 红线
 
-- 审计只读，不改文件；修复走 [code-fix-be](/backend/skills/code-fix-be)
+- 审计仅检查源码。`--output` 会写指定报告文件，修复走 [code-fix-be](/backend/skills/code-fix-be)
 - warning 预算、规则完整覆盖与覆盖率缺口计入**同一最终决策**，不允许局部扫描掩盖新增风险
 - 项目级 baseline 拒绝 `--module` 切片（防止单模块 fingerprint 覆盖全局基线）
 
 ## 延伸阅读
 
-- [变更审查与精准修复（v0.24）](/backend/skills/) · [code-fix-be](/backend/skills/code-fix-be) · 实战参照 `wl-produce`（炼钢服务，bd review canary 试点模块）
+- [变更审查与精准修复（v0.24）](/backend/skills/) · [code-fix-be](/backend/skills/code-fix-be) · 实战参照 `demo-produce`（炼钢服务，bd review canary 试点模块）

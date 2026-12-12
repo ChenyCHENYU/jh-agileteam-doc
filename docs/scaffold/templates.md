@@ -1,10 +1,10 @@
 ---
-description: "脚手架支持本地、Git、压缩包等多种模板来源，内置模板按 GitHub → Gitee 主备源拉取并自动降级，远程模板按 source + ref 缓存。可通过外部 Catal…"
+description: "PC 和 H5 模板的正式标签、来源优先级、离线缓存和外部 Catalog 配置。"
 ---
 
 # 模板来源 & Catalog
 
-脚手架支持本地、Git、压缩包等多种模板来源，内置模板按 GitHub → Gitee 主备源拉取并自动降级，远程模板按 `source + ref` 缓存。可通过外部 Catalog 覆盖或追加模板定义。
+从 CLI 0.7 起，内置 PC、H5 模板的 `defaultRef` 均为 `latest`。联网时按语义版本选主源最新正式 Git 标签，跳过 beta、rc 等预发布标签。主源 Git 查询失败时会尝试 GitHub API，备用源的同名标签还需通过提交校验。实际来源可在生成目录运行 `jh4j info .` 查看。
 
 ---
 
@@ -18,7 +18,7 @@ description: "脚手架支持本地、Git、压缩包等多种模板来源，内
 ### 来源解析顺序
 
 ```text
---source
+--source 或 --local-template
 → 模板专属环境变量（如 JH4J_UI_TEMPLATE_SOURCE）
 → 用户配置 templateSource
 → Catalog defaultSource + sources
@@ -39,9 +39,7 @@ https://github.com/ChenyCHENYU/jh4j-ui-template.git
 → https://gitee.com/ycyplus163/jh4j-ui-template.git
 ```
 
-移动端模板按以下顺序尝试，并默认固定到 `v1.7.1`（内置 PDA 旧 WebView 兼容、wl-mbase 导航协议，以及 `@robot-h5/core@^1.1.4` 严格桥接与 App SDK 按需加载）：
-
-> 模板仓库已发布 `v1.8.0`（wl-mbase 公司上下文闭环、`@robot-h5/core@^1.2.0` 水印服务端契约），脚手架升级 pin 后新项目自动跟进；存量项目可手动合并模板变更。
+移动端模板使用以下主备源。
 
 ```text
 https://github.com/ChenyCHENYU/Robot_H5.git
@@ -49,15 +47,15 @@ https://github.com/ChenyCHENYU/Robot_H5.git
 ```
 
 ::: tip 本地联调
-CLI 源码开发时会优先读取工作区中的 PC、移动端模板目录，便于联调，不从远端拉取。
+模板维护者可显式传入 `--local-template` 查找工作区模板，或用 `--source` 指定本地目录。目录直接读取当前文件。
 :::
 
 ### 固定模板版本
 
-PC 模板当前默认读取 `main`。可通过 `--ref` 明确固定模板版本：
+复现历史项目先用 `jh4j info .` 核实原模板标签和提交。比如复现 H5 已有标签，可先预览。
 
 ```bash
-jh4j create jh4j-ui-orders --ref <template-tag>
+jh4j create h5-demo --template mobile.robot-h5 --ref v1.8.0 --yes --dry-run
 ```
 
 临时指定其他来源：
@@ -72,7 +70,7 @@ jh4j create jh4j-ui-orders \
 
 ## 模板缓存
 
-远程 Git 和压缩包模板缓存在 `~/.jh4j/cache/templates`，默认有效期 60 分钟，缓存键由 `source + ref` 计算。详见 [命令参考 — cache](./commands#cache-—-模板缓存)。
+远程 Git 和压缩包模板缓存在 `~/.jh4j/cache/templates`，显式指定 ref 时缓存默认有效期 60 分钟。`latest` 每次联网核对主源，缓存标签和提交一致才复用。`--offline` 优先使用对应标签的已有缓存，未指定标签时在缓存中选择最高正式版本。详见 [命令参考 — cache](./commands#cache-—-模板缓存)。
 
 ---
 

@@ -8,6 +8,8 @@ description: "设计规范索引（来源 wl-skills-design）：01~09 条规范�
 
 > 来源：`wl-skills-design` v0.11.0 · `standards/01~09`。本页为索引，各篇详情点入阅读；验证清单逐项标注 `[M]`（机械，verify CLI 执行）/ `[J]`（语义，AI 对照样例）双轨。
 
+## 规范清单
+
 | 规范 | 验证项 | 详见 |
 |------|:-----:|------|
 | 01 业务流程图 | 20 项 | [01-flowchart](/views/ai-workflow/design-standards/01-flowchart) |

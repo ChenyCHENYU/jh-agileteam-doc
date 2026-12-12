@@ -30,7 +30,7 @@ description: "把项目/平台已有的 MQ / HTTP 集成封装接入机器契约
 
 ## 实战样例
 
-wl-produce 与三路外部系统对接（QMS 品质管控 / L2 智能化计划下发 / MPS 计划接收），接口文档与对接清单在 `wl-produce/docs/`——接入时用本 Skill 将三路封装登记为 adapter descriptor，纳入 review 质量门。
+demo-produce 与三路外部系统对接（QMS 品质管控 / L2 智能化计划下发 / MPS 计划接收），接口文档与对接清单在 `demo-produce/docs/`——接入时用本 Skill 将三路封装登记为 adapter descriptor，纳入 review 质量门。
 
 ## 红线
 
@@ -39,4 +39,4 @@ wl-produce 与三路外部系统对接（QMS 品质管控 / L2 智能化计划�
 
 ## 延伸阅读
 
-- [standards/30 变更审查与平台集成适配](/backend/skills/) · `wl-produce/docs/`（3 份 MES 接口文档与外部系统对接清单）
+- [standards/30 变更审查与平台集成适配](/backend/skills/) · `demo-produce/docs/`（3 份 MES 接口文档与外部系统对接清单）

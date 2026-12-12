@@ -19,20 +19,25 @@ description: "质量报表页面标准模板，适用于质量统计、趋势分
 
 ## 推荐页面模式
 
-**`TEMPLATE_DRIVEN`（配置驱动）** — 页面极简，业务逻辑由报表模板组件封装
+**`TEMPLATE_DRIVEN`（配置驱动）**。切换产线和日期时，检验批次、合格率趋势、缺陷分布与导出结果采用同一统计范围。
 
-index.vue 仅 1-3 行，所有图表、查询、导出逻辑由专门的报表模板组件内部处理。
+本页是设计参考。`QualityReportTemplate` 代表业务工程自行封装的组件，接入前先找到实际实现和 `config` 类型，核对查询字段、返回结构与接口权限。下方接口路径仅作示例。
 
 ## 文件结构
 
 ```text
 views/quality/report/
-├── index.vue       # 视图层：1-3 行，引用报表模板组件
+├── index.vue       # 视图层：引用报表模板组件
 └── data.ts         # 导出报表配置对象
 ```
 
 ```vue
-<!-- index.vue 极简结构 -->
+<script setup lang="ts">
+import { reportConfig } from './data'
+// 将示意路径替换为目标工程已有组件的实际路径
+import QualityReportTemplate from './QualityReportTemplate.vue'
+</script>
+
 <template>
   <div class="app-container app-page-container">
     <QualityReportTemplate :config="reportConfig" />
@@ -98,7 +103,7 @@ GET    /quality/report/export            导出报表
 
 ## 关联组件
 
-- [ECharts](/frontend/pc/components/ag-grid) — 折线/饼图/柱状图可视化
+- [ECharts 使用指南](https://echarts.apache.org/handbook/zh/get-started/) — 折线/饼图/柱状图可视化
 - [jh-pagination](/frontend/pc/components/jh-pagination) — 分页
 
 ## 关联 Skill

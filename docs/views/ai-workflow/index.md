@@ -1,51 +1,45 @@
 ---
-description: "AI 工作流总览：五包按阶段协同——谁在什么时候做什么、契约怎么流动、当前进展。"
+description: "以订单状态筛选为例，从需求与接口约定到前后端协作、测试和交付，按任务选择工程能力。"
 ---
 
 # AI 工作流
 
 <AuthorTag :authors="['ZhuXiang','CHENY','YangTianGuang']" />
 
-> 五包按阶段协同的叙事页：**谁在什么时候做什么、契约怎么流动、现在跑到哪了**。各包能力详情在对应板块，本页只讲"串起来"。
+接到需求后，先找手上的材料和当前卡点。[准备任务上下文](/views/guide/ai-collaboration#project-context) · [按场景选工程包](/views/guide/ai-collaboration#engineering-tools)
 
 ## 全链路总览
 
-```text
- 需求        设计阶段              开发阶段（前后端并行）           测试阶段              上线
-  │   wl-skills-design     kit（前端） ∥ bd（后端）        wl-skills-test        gate / review
-  │        │                   │              │                  │                  │
-  └──► 需求说明书 ──► page-spec / api.md ──► wl-contract.json ──► 用例矩阵 ──► 质量门
-       原型标注 D1-D3    （前后端共享契约）   （机器契约）      （消费双方契约）   （DI 4 指标）
-           │                   │              │                  │
-        verify 四域      validate K1~K22   validate B1~B32     audit T1~T25
-```
+以[订单状态筛选](/views/guide/detailed-design#example)为例，各阶段沿用同一份验收条件。
 
-**契约从左到右单向流动、逐段机器校验**——上游改契约，下游 `diff` 即知受影响用例与页面（test `contract_diff` / kit `contract compare --strict`）。
+| 当前要解决的问题 | 给 AI 的材料 | 交付前要核对什么 |
+| --- | --- | --- |
+| 筛选规则还没定 | 角色、状态字典、列表原型 | 查询时回到第 1 页，翻页保留条件，重置后取全部可见状态。 |
+| 前后端怎么对接 | 页面字段、接口契约、已有查询实现 | 「待发货」传 `PENDING`，重置省略 `status`。权限过滤同时作用于结果和总数。 |
+| 怎么确认改对了 | 跨页数据、权限不同的账号、空结果和失败响应 | 按[示例用例](/views/guide/testing#execution)核对两页记录、重置结果和重试行为。 |
+| 能否交付 | 本轮候选提交、原始报告和审查意见 | 核对必需检查、独立评审和发布所用制品。 |
 
 ## 阶段导航
 
-| 阶段 | 页面 | 负责包 | 关键产出 |
-|------|------|--------|---------|
-| **设计** | [详设输入标准](./detail-design) · [设计 Skills](./design-skills) · [原型标注](./prototype) | `wl-skills-design` | 需求说明书（IPO 按钮级）/ 原型 D1-D3 / db-spec / 接口设计 |
-| **开发** | [契约驱动协作](./fullstack-dev) | `wl-skills-kit` ∥ `wl-skills-bd` | page-spec → api.md ↔ wl-contract → 双端代码 + 门禁报告 |
-| **测试** | [测试阶段工作流](./testing) | `wl-skills-test` | 用例矩阵 / 深度执行报告 / gate 上线判定 |
-
-> 各阶段内部的 Skill 流水线细节，见权威页：[前端 Skill 流水线](/frontend/pc/skills/skill-pipeline) · [后端契约流水线](/backend/skills/skill-pipeline)——本板块不重复展开。
+| 阶段 | 用到的能力 | 进入专题 |
+| --- | --- | --- |
+| 设计 | Design 梳理流程、原型、数据库与接口 | [详设输入](./detail-design) · [设计 Skills](./design-skills) · [原型标注](./prototype) |
+| 开发 | Kit 与 BD 对齐前后端契约，UI 核对 PC 页面交互 | [契约驱动协作](./fullstack-dev) · [界面规范](/views/styling/wl-skills-ui) |
+| 测试 | Test 从契约补用例，执行并整理验证记录 | [测试工作流](./testing) · [测试快速上手](/views/testing/quick-start) |
+| 交付 | Gate 核对候选、扫描、评审与流水线证据 | [交付条件](/views/guide/delivery#release) · [工程接入](/views/ecosystem/gate) |
 
 ## 状态一览
 
-| 环节 | 包 | 版本 | 状态 |
-|------|-----|------|------|
-| 设计 | wl-skills-design | v1.0.2 | ✅ 已落地（verify 四域机械校验） |
-| 前端 | wl-skills-kit | v2.33.4 | 🟡 全链路践行中（scenario 确定性渲染已上线） |
-| 后端 | wl-skills-bd | v0.42.0 | ✅ 已落地（review 统一质量门） |
-| 测试 | wl-skills-test | v0.34.1 | ✅ 已落地（真实执行引擎 + gate） |
-| L5 Pipeline | — | — | 🟡 `_pipeline.md` 协议试运行 |
-| L6 Multi-Agent | — | — | ▶ L5 稳定后规划 |
+项目实际接入情况决定本次能用哪些能力。先在目标仓库核对依赖和宿主入口，再用同一任务的 `runId` 查执行结果。查看包版本与使用条件可进入[工程生态](/views/ecosystem/)。
+
+| 看到的记录 | 能确认什么 |
+| --- | --- |
+| 依赖清单、宿主入口诊断 | 本项目安装了哪些包，编辑器可从哪里发现它们。 |
+| 任务判定与计划 | 这次任务适用哪些规则，哪些检查还要执行。 |
+| 执行记录与原始报告 | 实际检查了哪些文件或用例，哪些失败、跳过或未验证。 |
 
 ## 与其他板块的分工
 
-- **能力详情**：五包各自板块（[设计](/views/ai-workflow/design-skills) · [前端](/frontend/pc/skills/) · [视觉](/views/styling/wl-skills-ui) · [后端](/backend/skills/) · [测试](/views/testing/)）；
-- **方法论与层级**：[AI 最佳实践](/views/best-practices/)（L0-L7 技术栈层级 × 部门 L0-L5 定级）；
-- **落地宣贯**：[宣贯方案](/views/rollout/)；
-- **本板块**：只回答"端到端怎么串"。
+- 查项目准备和开发步骤，进入[快速上手](/views/guide/)。
+- 查代码生成、校验命令和交付约定，进入[前端 Skill 流水线](/frontend/pc/skills/skill-pipeline)或[后端契约流水线](/backend/skills/skill-pipeline)。
+- 了解工具分层、人员能力和团队推广，进入[AI 最佳实践](/views/best-practices/)、[成熟度对照](/views/best-practices/maturity)或[宣贯方案](/views/rollout/)。

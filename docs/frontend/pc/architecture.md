@@ -136,8 +136,8 @@ description: "基于金恒产品化平台生产域应用（cx-ui-produce）的�
 │  · ./sale/customer/index.vue → 客户列表页                   │
 ├────────────────────────────────────────────────────────────┤
 │  远程加载 (remotes):                                        │
-│  · systemApp → http://172.28.99.140/sub/systemApp/...      │
-│  · agGridApp → http://172.28.99.140/sub/ag-grid/...        │
+│  · systemApp → http://platform.example.com/sub/systemApp/...      │
+│  · agGridApp → http://platform.example.com/sub/ag-grid/...        │
 │  · produceApp → http://domain.com/produce/remoteEntry.js   │
 └────────────────────────────────────────────────────────────┘
                         ▲
@@ -170,8 +170,8 @@ export default {
       
       // 2. 远程加载的子应用
       remotes: {
-        systemApp: `http://172.28.99.140/sub/systemApp/assets/remoteEntry.js?t=${version}`,
-        agGridApp: `http://172.28.99.140/sub/ag-grid/assets/remoteEntry.js?t=${version}`,
+        systemApp: `http://platform.example.com/sub/systemApp/assets/remoteEntry.js?t=${version}`,
+        agGridApp: `http://platform.example.com/sub/ag-grid/assets/remoteEntry.js?t=${version}`,
         produceApp: `http://domain.com/produce/assets/remoteEntry.js?t=${version}`
       },
       
@@ -402,8 +402,8 @@ shared: {
 
 ```ini
 # @jhlc 包从内网下载
-registry=http://172.18.248.130/
-@jhlc:registry=http://172.18.248.130/
+registry=https://packages.example.com/
+@jhlc:registry=https://packages.example.com/
 ```
 
 ---
@@ -424,20 +424,20 @@ registry=http://172.18.248.130/
 
 ### 10.1 多环境配置
 
-**环境分类**：
+以下是映射示例。请用项目环境表提供的地址，模式名和 API 前缀以当前分支的构建脚本与网关配置为准。
 
 | 环境     | 配置文件    | 用途         | 服务地址                         |
 | -------- | ----------- | ------------ | -------------------------------- |
-| **dev**  | `.env.dev`  | 本地开发     | `http://172.28.99.140`           |
-| **uat**  | `.env.uat`  | 测试环境     | `http://172.28.99.140`           |
-| **prod** | `.env.prod` | 生产环境     | `https://172.28.99.140`          |
+| **dev**  | `.env.dev`  | 本地开发     | `http://api-dev.example.com`           |
+| **uat**  | `.env.uat`  | 测试环境     | `http://api-uat.example.com`           |
+| **prod** | `.env.prod` | 生产环境     | `https://api-prd.example.com`          |
 
 **配置文件示例**：
 
 ```ini
 # .env.dev
 ENV=dev
-ENV_ANY_REPORT_SERVER=http://172.28.99.140:9999
+ENV_ANY_REPORT_SERVER=http://reports.example.com:9999
 ENV_ANY_REPORT_SECRET_KEY=your-secret-key
 TOKEN_LOCALSTORAGE=tokenKey-dev
 VITE_USE_MOCKJS=true
@@ -450,9 +450,9 @@ export default defineConfig(({ mode }) => {
   const config = loadEnv(mode, process.cwd(), "ENV");
   
   const webApiMap = {
-    dev: "http://172.28.99.140/uat-api",
-    uat: "http://172.28.99.140/uat-api",
-    prod: "https://172.28.99.140/prod-api"
+    dev: "http://api-dev.example.com/dev-api",
+    uat: "http://api-uat.example.com/uat-api",
+    prod: "https://api-prd.example.com/prod-api"
   };
   
   const baseApi = "/" + config["ENV"] + "-api";
@@ -592,7 +592,7 @@ server {
   
   # API 代理
   location /prod-api {
-    proxy_pass http://172.28.99.140:9000;
+    proxy_pass http://service.example.com:9000;
     proxy_set_header Host $host;
     proxy_set_header X-Real-IP $remote_addr;
   }
@@ -635,8 +635,8 @@ window.__MICRO_APP_VERSION__ = {
 ```nginx
 # 灰度发布配置（基于请求头）
 map $http_x_gray_flag $gray_backend {
-  "true" http://172.28.99.140:9001; # 灰度服务器
-  default http://172.28.99.140:9000; # 正式服务器
+  "true" http://canary.example.com:9001; # 灰度服务器
+  default http://service.example.com:9000; # 正式服务器
 }
 
 server {

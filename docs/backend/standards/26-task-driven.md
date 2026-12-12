@@ -7,7 +7,7 @@ description: "📦 来源：wl-skills-bd v0.42.0 · standards/26-task-driven.md 
 > 📦 来源：`wl-skills-bd` v0.42.0 · `standards/26-task-driven.md` · 本文可判定条目由 `wl-skills-bd validate`（B 系列）与 `mvn verify -Pwl-quality` 自动执行。
 
 
-> `wl-skills-bd task` 把自然语言需求路由到最小 Skill、Standards、B 规则子集和安全执行步骤。它是只读指挥层，不是第二套代码写入器。
+> `wl-skills-bd task` 把自然语言需求路由到最小 Skill、Standards、B 规则子集和安全执行步骤。只读查询用 `route` 或 `explain`，正式任务使用 `task` 留存计划和预检记录。
 >
 > 强制度：🔴 必遵。机器实现：`lib/task-router.js`、CLI `task`、MCP `wls_be_task`。
 
@@ -31,7 +31,7 @@ discover → context → validate → plan → approval → apply → verify
 
 强制约束：
 
-- `task` 只输出计划，不读取目标源码、不写文件、不连接数据库、不调用外部系统。
+- `task` 会在 `.wl-skills/state/bd/runs/` 记录计划与预检结果，业务源码写入由具体执行器按确认流程处理。
 - CLI `task --apply` 必须失败；MCP Schema 不暴露 `apply`。
 - 新接口、字段、业务命令统一修改 `wl-contract.json`，分别使用 `customOperations/relations/export`、`fields/alter` 等机器契约表达。
 - 实际写入只允许走现有 codegen/safe-fix/config 计划链，禁止另建字符串拼接式 Java patch 引擎。

@@ -1,22 +1,31 @@
 ---
-description: "wl-mbase（华新移动端门户基座，当前 v1.0.6）是基于 Vue 3 + UniApp + TypeScript 的企业移动端统一入口——不是业务应用，而是承载所有业务…"
+description: "了解移动端基座职责，查阅 H5 子应用接入、消息路由、多端运行和发布配置。"
 ---
 
 # 移动端 uniApp — 概览 & 技术选型
 
+接入已有门户时，先向平台组确认目标环境、应用前缀和菜单入口，再按[子应用 10 分钟接入](./quick-access)验证登录、返回和权限。维护基座的开发者可继续查阅本页的运行和构建配置。
+
 ## 基座定位
 
-`wl-mbase`（华新移动端门户基座，当前 **v1.0.6**）是基于 **Vue 3 + UniApp + TypeScript** 的企业移动端**统一入口**——不是业务应用，而是承载所有业务子应用的基础平台。一套源码通过 UniApp 条件编译，同时运行于**微信小程序 / 钉钉 H5 / 普通浏览器 H5 / App（含 PDA）** 四端，提供统一登录、子应用免登、公司上下文、跨宿主能力桥和多端安全构建。
+`wl-mbase` 是基于 Vue 3、UniApp 和 TypeScript 的移动端门户。用户在门户登录一次，即可进入已授权的子应用。基座提供登录态、公司上下文、导航和设备能力，子应用负责自己的页面与业务权限。
 
-> **近期增强（2026-09）**：基座请求上下文隔离（子应用间请求互不串扰）、子应用页面状态协议与质量门禁（含构建体积预算 `check-bundle-budget`）、非模板 H5 工程环境统管（非 Robot_H5 模板项目也可纳入统一环境管理）、消息中心审批详情分层与地址使用规范、构建产物统一中国时区与按分支自动构建（main 为生产主源）。
->
-> **近期增强（2026-10，集成文档 v3.3）**：OAuth 移动客户端统一 `hb_ydd` 不按环境区分（客户端配置归一化至统一环境表，一处维护）；FLOW 审批消息统一进内置审批详情，明确 `showUrl` / `pcShowUrl` 选址语义（普通消息读 `showUrl`、审批业务页面读 `flowInstance.mobileBusinessUrl`）；消息打开失败诊断与跳转归集（钉钉/门户入口复用统一解析）。
->
-> **近期增强（2026-11，集成文档 v3.13）**：消息中心支持当前列表和全部分类搜索，标准流程消息可展示业务名称和单号。钉钉通知打开后，返回门户会恢复对应消息分类和状态。有页面的普通通知在导航成功后标已读，打开失败可查看读取字段、脱敏地址和排查步骤。审批摘要保持只读，H5/钉钉显式接入后可内嵌完整只读详情。详见[消息与审批接入](./integration#messages)和[消息中心使用与架构说明](./message-center)。
->
-> **应用开放范围**：智慧计量和智慧物流在开发和 SIT 环境开放 H5（含钉钉）及 App。应用入口与联调资料见[应用注册](./integration#app-registration)。
+| 你要做什么 | 从哪里查 | 验证重点 |
+| --- | --- | --- |
+| 接入一个 H5 子应用 | [应用注册](./integration#app-registration) · [快速接入](./quick-access) | 从目标环境的门户打开，核对当前公司、菜单权限和返回行为。 |
+| 打开通知或审批 | [消息中心](./message-center) | 区分普通通知和审批，核对落地页、已读和返回后的列表状态。 |
+| 在 App 或 PDA 调用设备 | [宿主能力](./app-integration#三、子应用调用宿主能力) · [真机调试](./app-integration#六、android-真机调试) | 核对目标环境是否启用该应用、App 支持范围和设备权限。 |
+| 接入钉钉 | [钉钉集成](./dingtalk) | 用实际入口验证免登、标题同步和所需 JSAPI。 |
 
-核心定位：用户在基座登录一次，即可免登进入各业务子系统（智慧安全、智慧安防、智慧环保等），实现 SSO 集成。
+::: details 历史版本中的接入变化
+
+> **变更（2026-09）**：基座请求上下文隔离（子应用间请求互不串扰）、子应用页面状态协议与质量门禁（含构建体积预算 `check-bundle-budget`）、非模板 H5 工程环境统管（非 Robot_H5 模板项目也可纳入统一环境管理）、消息中心审批详情分层与地址使用规范、构建产物统一中国时区与按分支自动构建（main 为生产主源）。
+>
+> **变更（2026-10，集成文档 v3.3）**：OAuth 移动客户端统一 `hb_ydd` 不按环境区分（客户端配置归一化至统一环境表，一处维护）；FLOW 审批消息统一进内置审批详情，明确 `showUrl` / `pcShowUrl` 选址语义（普通消息读 `showUrl`、审批业务页面读 `flowInstance.mobileBusinessUrl`）；消息打开失败诊断与跳转归集（钉钉/门户入口复用统一解析）。
+>
+> **变更（2026-11，集成文档 v3.13）**：消息中心支持当前列表和全部分类搜索，标准流程消息可展示业务名称和单号。钉钉通知打开后，返回门户会恢复对应消息分类和状态。有页面的普通通知在导航成功后标已读，打开失败可查看读取字段、脱敏地址和排查步骤。审批摘要保持只读，H5/钉钉显式接入后可内嵌完整只读详情。详见[消息与审批接入](./integration#messages)和[消息中心使用与架构说明](./message-center)。
+
+:::
 
 ### 四端运行架构
 
@@ -123,7 +132,7 @@ pnpm dev:wx           # 微信小程序开发
 pnpm dev:app          # App 开发
 ```
 
-> 首次运行需确保内网可访问 `172.28.99.172:9000`，或修改 `env/.env.development` 中的 `VITE_API_BASE_URL` 指向可用服务。
+> 联调前向技术经理确认网关地址。下文使用示例域名，请将 `env/.env.development` 中的 `VITE_API_BASE_URL` 指向可用服务。
 
 ---
 
@@ -256,11 +265,11 @@ wl-mbase/
 
 | 环境   | 文件              | Mock | API 地址                                    | 说明            |
 | ------ | ----------------- | ---- | ------------------------------------------- | --------------- |
-| 开发   | `.env.development`| 开启 | `http://172.28.99.172:9000`                 | Vite DevProxy   |
-| SIT    | `.env.sit`        | 关闭 | `https://ytiop-sit.walsin.com.cn/sit-api`   | 测试环境        |
-| UAT    | `.env.uat`        | 关闭 | `https://ytiop-uat.walsin.com.cn/uat-api`   | 预发布环境      |
-| PRE    | `.env.pre`        | 关闭 | `https://ytiop-pre.walsin.com.cn/pre-api`   | 预生产环境      |
-| 生产   | `.env.production` | 关闭 | `https://ytiop-prd.walsin.com.cn/prd-api`   | 必须 HTTPS      |
+| 开发   | `.env.development`| 开启 | `http://gateway.example.com:9000`                 | Vite DevProxy   |
+| SIT    | `.env.sit`        | 关闭 | `https://mobile-sit.example.com/sit-api`   | 测试环境        |
+| UAT    | `.env.uat`        | 关闭 | `https://mobile-uat.example.com/uat-api`   | 预发布环境      |
+| PRE    | `.env.pre`        | 关闭 | `https://mobile-pre.example.com/pre-api`   | 预生产环境      |
+| 生产   | `.env.production` | 关闭 | `https://mobile-prd.example.com/prd-api`   | 必须 HTTPS      |
 
 > 切换环境只改 env 文件（`VITE_API_BASE_URL` / `VITE_DOMAIN`），无需改代码。H5 开发环境请求通过 Vite Proxy 转发，小程序/App 直接使用完整地址。
 
@@ -349,10 +358,10 @@ wl-mbase/
 
 | 环境 | 域名                      | API 前缀   |
 | ---- | ------------------------- | ---------- |
-| SIT  | `ytiop-sit.walsin.com.cn` | `/sit-api` |
-| UAT  | `ytiop-uat.walsin.com.cn` | `/uat-api` |
-| PRE  | `ytiop-pre.walsin.com.cn` | `/pre-api` |
-| PRD  | `ytiop-prd.walsin.com.cn` | `/prd-api` |
+| SIT  | `mobile-sit.example.com` | `/sit-api` |
+| UAT  | `mobile-uat.example.com` | `/uat-api` |
+| PRE  | `mobile-pre.example.com` | `/pre-api` |
+| PRD  | `mobile-prd.example.com` | `/prd-api` |
 
 > ⚠️ PRE 域名 / API 前缀为按规律推断的占位值，上线前需确认替换。
 
@@ -360,7 +369,7 @@ wl-mbase/
 
 | 服务        | 地址                        | 说明                |
 | ----------- | --------------------------- | ------------------- |
-| 移动端网关  | `http://172.28.99.172:9000` | OAuth2 / JWT Token  |
+| 移动端网关  | `http://gateway.example.com:9000` | OAuth2 / JWT Token  |
 | 智慧安全 H5 | 本地 Vite 代理 `/mbase/aq`  | 子应用，iframe 嵌入 |
 | 智慧安防 H5 | 本地 Vite 代理 `/mbase/af`  | 子应用，iframe 嵌入 |
 | 智慧环保 H5 | 本地 Vite 代理 `/mbase/hb`  | 子应用，iframe 嵌入 |

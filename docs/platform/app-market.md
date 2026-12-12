@@ -132,7 +132,7 @@ description: "应用市场提供预置的低代码应用，可一键安装到当
 
 连接地址（jdbc）；类型（oracle 等）；用户名（例： 1.3.2_dev）
 
-老数据源例子： jdbc:oracle:thin:@172.18.247.88:1521:jh4j;oracle;1.3.2_dev
+老数据源例子： jdbc:oracle:thin:@db.example.com:1521:jh4j;oracle;1.3.2_dev
 
 分号隔开的是上面三个部分
 

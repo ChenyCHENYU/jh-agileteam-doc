@@ -10,42 +10,24 @@ description: "前端快速上手导航：工程体系入门总览，面向新人
 
 ## 快速上手三步走
 
-环境配置只需三步，按顺序执行即可：
+**先选工程入口。** 新建项目用[金恒脚手架](/scaffold/create)选 PC 或 H5。接手已有项目从[安装与启动](./getting-started)开始，按目标分支复核版本。
 
-**Step 1 — 开发环境**
+**再核对开发环境。** 新模板推荐 Node.js 24，包管理器为 `pnpm@11.8.0`。个人编辑器已有配置时先运行 `vscode-config install --dry-run`，确认差异后按需合并。[编辑器配置](./installation)
 
-确认本机已安装：Node.js `>= 22.12`（22 LTS 或 24.x）· pnpm `>= 11.8` · Git `>= 2.30`。
-详见 [快速开始 → 环境准备](./getting-started)。
+**按端型选择开发资料。**
 
-**Step 2 — 编辑器同步**
-
-一条命令同步团队 VS Code / Cursor / Windsurf 配置（44 个插件 + settings + keybindings）：
-
-```bash
-npm i -g @agile-team/vscode-config
-vscode-config install
-```
-
-详见 [安装配置](./installation)。
-
-**Step 3 — AI Skill 体系**
-
-在业务项目根目录执行，导入 14 条规范 + 13 个 AI Skill：
-
-```bash
-npx @agile-team/wl-skills-kit
-```
-
-详见 [PC 端 Skills 概述](../pc/skills/)。
-
----
+| 工程 | 开发入口 | 首次验证 |
+| --- | --- | --- |
+| PC 业务子系统 | [架构](../pc/architecture) · [已接入的 PC Kit](../pc/skills/) | 进入业务菜单，确认公共模块加载和接口环境。 |
+| 移动 H5 | [运行预设](../mobile-h5/#环境配置) · [项目内置 Skill](../mobile-h5/usage-guide) | 在目标预设验证路由、权限和返回行为。 |
+| uniApp 基座 | [接入说明](../mobile-uniapp/) · [子应用接入](../mobile-uniapp/quick-access) | 从平台团队提供的基座打开目标子应用。 |
 
 ## 本章节导航
 
 | 页面 | 说明 |
 |------|------|
-| [快速开始](./getting-started) | Node / pnpm 环境检查、克隆项目、启动开发服务器、`.npmrc` 配置 |
-| [安装配置](./installation) | `@agile-team/vscode-config` 一键同步编辑器环境 + 44 个插件介绍 |
+| [快速开始](./getting-started) | Node / pnpm 环境检查、工程入口、启动开发服务器、`.npmrc` 配置 |
+| [安装配置](./installation) | `@agile-team/vscode-config` 一键同步编辑器环境 + 团队插件介绍 |
 | [项目结构](./project-structure) | 目录结构说明、各层职责、关键配置文件 |
 | [规范约定 ①–③](./01-toolchain) | 工具链、代码结构、注释规范 |
 | [规范约定 ④–⑦](./04-coding-basics) | 编码基础、日志、安全、配置管理 |

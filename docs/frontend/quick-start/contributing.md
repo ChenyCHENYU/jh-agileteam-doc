@@ -10,214 +10,80 @@ description: "欢迎为金恒科技共享技术中心联合信息化中心共建
 
 ## 📋 贡献流程概览
 
-```mermaid
-graph LR
-    A[认领/创建任务] --> B[Fork/Clone 项目]
-    B --> C[创建功能分支]
-    C --> D[编写代码]
-    D --> E[提交代码]
-    E --> F[推送到远程]
-    F --> G[创建 MR]
-    G --> H[代码审查]
-    H --> I{审查通过?}
-    I -->|是| J[合并代码]
-    I -->|否| D
-    J --> K[完成]
-```
+先核对仓库、个人分支和评审目标，再提交本次任务涉及的文件。把本地验证结果附到合并请求，合并后核对目标分支和流水线。
 
 ## 🚀 开始贡献
 
 ### 1. 环境准备
 
-确保你已经完成了[快速开始](/frontend/quick-start/getting-started)中的环境配置。
-
-```bash
-# 检查工具版本
-node -v   # >= 22.15.0
-pnpm -v   # >= 10.18.0
-git -v    # >= 2.30.0
-```
+在仓库根按[快速开始](./getting-started)检查运行时、包源和锁文件。多项目工作区的父目录与业务仓库各自独立。
 
 ### 2. 获取代码
 
+从项目组提供的 GitLab 入口确认目标仓库、分支和权限。接手已有项目时先查看当前目录和工作区，保留其他任务的未提交改动。
+
 ```bash
-# 克隆项目（公司 GitLab）
-git clone https://gitlab.jggroup.cn/frontend/your-project.git
-
-# 进入项目目录
-cd your-project
-
-# 安装依赖
-pnpm install
+git rev-parse --show-toplevel
+git status --short --branch
+git branch --show-current
+git worktree list --porcelain
+git branch -vv
 ```
-
-::: tip 💡 提示
-项目托管在公司 GitLab（`https://gitlab.jggroup.cn`），请确保你已完成账号注册和 SSH Key 配置。
-:::
 
 ## 🌿 分支策略
 
-我们采用 **Git Flow** 分支模型，请严格遵循以下分支规范。
-
 ### 主要分支
 
-| 分支      | 说明                             | 生命周期 |
-| --------- | -------------------------------- | -------- |
-| `main`    | 生产环境代码，始终保持可发布状态 | 永久     |
-| `develop` | 开发主分支，包含最新的开发进度   | 永久     |
+| 项目约定 | 提交与评审路径 |
+| --- | --- |
+| 采用 `dev`、`sit` 的业务仓库 | 业务改动提交并推送到指定个人分支。先将个人分支合入 `dev`，再将已推送的 `dev` 合入 `sit`。 |
+| 其他业务项目、组件库、文档站 | 查目标仓库的贡献说明和受保护分支规则，按指定来源与目标发起 MR 或 PR。 |
 
 ### 辅助分支
 
-| 分支类型    | 命名规范                           | 说明             | 示例                         |
-| ----------- | ---------------------------------- | ---------------- | ---------------------------- |
-| **feature** | `feature/<issue-id>-<description>` | 新功能开发       | `feature/123-user-login`     |
-| **bugfix**  | `bugfix/<issue-id>-<description>`  | Bug 修复         | `bugfix/456-fix-login-error` |
-| **hotfix**  | `hotfix/<version>-<description>`   | 紧急修复（生产） | `hotfix/1.2.1-critical-fix`  |
-| **release** | `release/<version>`                | 发布准备         | `release/1.3.0`              |
+已有个人分支时使用团队指定的名称。只有明确采用任务分支的仓库才按约定新建分支。分支名前缀不能证明归属或推送权限。
 
 ### 分支创建规则
 
-```bash
-# 开发新功能（从 develop 创建）
-git checkout develop
-git pull origin develop
-git checkout -b feature/123-user-profile
-
-# 修复 Bug（从 develop 创建）
-git checkout develop
-git pull origin develop
-git checkout -b bugfix/456-fix-typo
-
-# 紧急修复（从 main 创建）
-git checkout main
-git pull origin main
-git checkout -b hotfix/1.2.1-security-patch
-```
+先确认基线提交、目标分支和其他 worktree 的占用情况。需要建立新分支时，从团队确认的基线创建，保留原分支与其他工作区。
 
 ## 💻 开发流程
 
 ### 1. 获取任务
 
-任务分配方式：
-
-- **微信指派**：Tech Leader 或项目负责人通过微信直接指派
-- **主动认领**：查看嘉为蓝鲸平台的任务列表，主动沟通认领
-- **自发开发**：发现问题或有优化想法，可主动提出并实施
-
-::: tip 💡 任务管理
-团队使用 **嘉为蓝鲸** 平台进行任务管理和跟踪。任务详情、进度更新都在该平台完成。
-:::
+记录需求或缺陷编号、目标模块、验收条件和联调环境。涉及公共组件时，列出需要回归的调用方。
 
 ### 2. 创建分支
 
-```bash
-# 确保 develop 是最新的
-git checkout develop
-git pull origin develop
+按上面的项目策略确认当前工作分支属于本次任务。若工作区包含其他任务，先隔离本次改动。
 
-# 创建功能分支（根据任务编号命名）
-git checkout -b feature/TASK-123-add-user-module
-```
-
-::: warning ⚠️ 注意
-分支命名中的任务编号（如 `TASK-123`）对应嘉为蓝鲸平台中的任务 ID，便于追溯。
+### 3. 验证改动
 
 #### 代码规范
 
-- 遵循[开发规范](/frontend/quick-start/development-standards)
-- 遵循[提交规范](/frontend/quick-start/commit-standards)
-- 使用团队统一的代码检查工具：
-  - **ESLint**：JavaScript/TypeScript 代码检查
-  - **Prettier**：代码格式化
-  - **Stylelint**：CSS/SCSS 样式检查
-- 编写单元测试（重要功能模块）
+PC 页面参考[开发规范](./development-standards)，H5 按[移动端规范](../mobile-h5/standards)，基座按[基座文档](../mobile-uniapp/)执行。
 
 #### 代码质量检查
 
-```bash
-# 运行所有检查工具
-pnpm lint
-
-# 单独运行 ESLint
-pnpm lint:eslint
-
-# 单独运行 Prettier
-pnpm lint:prettier
-
-# 单独运行 Stylelint
-pnpm lint:style
-
-# 自动修复可修复的问题
-pnpm lint:fix
-
-# 运行测试
-pnpm test
-
-# 检查类型
-pnpm type-check
-```
-
-::: tip 💡 提示
-建议在 VS Code 中安装 ESLint、Prettier、Stylelint 扩展，实现保存时自动格式化和错误提示。
-:::m test
-
-# 检查类型
-
-pnpm type-check
-
-````
+| 工程 | 按目标分支 `package.json` 核对后执行 |
+| --- | --- |
+| PC 新模板 | `pnpm check`、`pnpm project:validate`，用受影响的菜单验证业务行为 |
+| Robot H5 | `pnpm type-check`、`pnpm lint:check`，改路由后用 `pnpm template:validate`，改平台或构建配置后用 `pnpm test:compat` |
+| 文档站 | `pnpm check:links`、`pnpm check:sidebar`，提交前按贡献说明跑 `pnpm build` |
 
 ### 4. 提交代码
 
-我们使用 **Commitizen** 进行规范化提交：
-
-```bash
-# 添加文件到暂存区
-git add .
-
-# 使用 git-cz 提交（推荐）
-pnpm commit
-# 或
-git cz
-
-# 按照提示选择：
-# 1. 选择提交类型（feat/fix/docs...）
-# 2. 输入影响范围（可选）
-# 3. 写简短描述
-# 4. 写详细描述（可选）
-# 5. 是否有破坏性变更（可选）
-# 6. 关联 Issue（可选）
-````
+逐文件审阅差异，只暂存本次任务的内容。提交前再次核对仓库、分支、上游与对应提交，并检查 `git diff --cached`。启用 Commitizen 且提供 `cz` 脚本的工程可使用 `pnpm cz`。详见[提交规范](./08-git)。
 
 #### 提交信息示例
 
-````bash
-# 好的提交信息 ✅
-### 5. 推送代码
-
-```bash
-# 推送到远程仓库
-git push origin feature/TASK-123-add-user-module
-
-# 如果是首次推送
-git push -u origin feature/TASK-123-add-user-module
-```好的提交信息 ❌
-update code
-fix bug
-修改了一些东西
-````
-
-详细的提交规范请查看[提交规范文档](/frontend/quick-start/commit-standards)。
-
-### 5. 推送代码
-
-```bash
-# 推送到远程仓库
-git push origin feature/123-add-user-module
-
-# 如果是首次推送
-git push -u origin feature/123-add-user-module
+```text
+fix(order): 清空筛选条件后重新加载订单列表
 ```
+
+### 5. 推送代码
+
+推送前重新核对当前工作区、分支、worktree、远端上游和本次提交。个人分支推送成功后，核对远端提交与评审来源一致。发现远端前进时，先确认新增改动并完成整合。
 
 ## 🔄 创建 Merge Request
 
@@ -244,71 +110,22 @@ docs: 更新 API 文档 (TASK-789)
 
 ### 3. MR 描述模板
 
-````markdown
-## 📝 变更说明
+```markdown
+## 变更范围
+- 关联任务、源分支、目标分支和受影响模块
 
-<!-- 简要描述本次变更的内容和目的 -->
+## 验证结果
+- 命令、目标环境、预期与实际结果
+- 主流程、异常分支及需要补验的场景
 
-## 🔗 关联任务
-
-蓝鲸任务：TASK-123
-
-## ✅ 变更类型
-
-- [ ] 新功能（feature）
-- [ ] Bug 修复（bugfix）
-- [ ] 代码重构（refactor）
-- [ ] 文档更新（docs）
-- [ ] 性能优化（perf）
-- [ ] 测试相关（test）
-- [ ] 构建相关（build）
-- [ ] 其他（chore）
-
-## 🧪 测试情况
-
-- [ ] 已添加单元测试
-- [ ] 已添加集成测试
-- [ ] 已进行手动测试
-- [ ] 功能正常运行
-
-## 📸 截图（如适用）
-
-<!-- 添加相关截图或动图 -->
-
-## 📋 检查清单
-
-- [ ] 代码符合团队规范
-- [ ] 已运行 `pnpm lint` 且无错误
-- [ ] 已运行 ESLint、Prettier、Stylelint 检查
-- [ ] 已运行 `pnpm test` 且全部通过
-- [ ] 已更新相关文档
-- [ ] 提交信息符合规范
-- [ ] 已自测功能正常
-
-## 💡 备注
-
-<!-- 其他需要说明的信息 -->
-
-```] 已自测功能正常
-
-## 💡 备注
-<!-- 其他需要说明的信息 -->
+## 评审重点
+- 兼容性、配置变更、回退方式
+- 界面改动附脱敏前后截图
 ```
-````
 
 ### 4. 指定 Reviewer
 
-**审批要求：**
-
-- 至少 **1 人审批通过**即可合并
-- 建议指定：Tech Leader、项目负责人或相关模块负责人
-
-**审批流程：**
-
-1. 创建 MR 后自动通知 Reviewer
-2. Reviewer 进行代码审查
-3. 提出修改意见或直接通过
-4. 1 人通过后即可合并
+请目标模块维护者评审。涉及跨项目接口、权限或发布时，请相应负责人核对改动。审批人数和必需检查以目标仓库为准。
 
 ### 5. 标签管理
 
@@ -362,41 +179,25 @@ docs: 更新 API 文档 (TASK-789)
 
 ### 合并前检查清单
 
-- [ ] **至少 1 人审批通过**
+- [ ] 满足目标分支的审批要求
 - [ ] 所有审查意见已解决
 - [ ] CI/CD 流程全部通过（如已配置）
 - [ ] 无代码冲突
-- [ ] 代码检查工具（ESLint/Prettier/Stylelint）全部通过
+- [ ] 项目要求的代码检查全部通过
 - [ ] 测试用例通过
 - [ ] 文档已更新
 
 ### 合并策略
 
-```bash
-# feature 分支合并到 develop
-feature/* -> develop (Squash and Merge)
+采用 `个人分支 → dev → sit` 的仓库，两个阶段各保留一次真实合并记录。每次合并前和共享分支推送前都重新执行 `git fetch origin --prune`，核对工作区、远端头与上游。远端未能核实或目标分支已前进时，先重新确认基线。
 
-# develop 合并到 main（发布）
-develop -> main (Merge Commit)
-
-# hotfix 合并到 main 和 develop
-hotfix/* -> main (Merge Commit)
-hotfix/* -> develop (Merge Commit)
-```
+1. 用最新目标分支作第一父提交，已推送的规定来源作第二父提交，采用 `git merge --no-ff`。合并标题为 `Merge branch '<源分支>' into '<目标分支>'`。
+2. 核对合并提交的两个父提交，运行该仓库要求的检查。推送后确认远端 SHA 和祖先关系，再进入下一阶段。
+3. 推送 `sit` 后核对个人提交已包含在 `dev`、`dev` 已包含在 `sit`。回到指定个人分支，确认当前工作区状态。
 
 ### 合并后清理
 
-```bash
-# 删除本地分支
-git branch -d feature/TASK-123-add-user-module
-
-# 删除远程分支（GitLab 可配置自动删除）
-git push origin --delete feature/TASK-123-add-user-module
-```
-
-::: tip 💡 提示
-建议在 GitLab 项目设置中开启"合并后自动删除源分支"选项，减少手动操作。
-:::
+在任务记录中补上合并提交、流水线和回归结果。保留长期个人分支和其他工作区正在使用的分支。临时分支按仓库的生命周期约定处理。
 
 ## 🐛 Bug 反馈
 
@@ -464,52 +265,11 @@ git push origin --delete feature/TASK-123-add-user-module
 
 ### 3. 代码冲突处理
 
-```bash
-# 1. 拉取最新代码
-git fetch origin
-git merge origin/develop
-
-# 2. 解决冲突
-# 手动编辑冲突文件，保留正确的代码
-
-# 3. 运行代码检查确保没问题
-pnpm lint
-pnpm test
-
-# 4. 标记已解决
-git add .
-
-# 5. 完成合并
-git commit -m "chore: resolve merge conflicts"
-```
-
-```bash
-# 1. 拉取最新代码
-git fetch origin
-git merge origin/develop
-
-# 2. 解决冲突
-# 手动编辑冲突文件
-
-# 3. 标记已解决
-git add .
-
-# 4. 完成合并
-git commit -m "chore: resolve merge conflicts"
-```
+用 `git status` 和 `git diff --name-only --diff-filter=U` 定位冲突，逐项核对双方业务意图。对配置、生成物和源码分别确认来源，再复验相关功能及目标分支。
 
 ### 4. 回滚操作
 
-```bash
-# 撤销最后一次提交（保留更改）
-git reset --soft HEAD~1
-
-# 撤销最后一次提交（丢弃更改）
-git reset --hard HEAD~1
-
-# 撤销某个文件的修改
-git checkout -- file.ts
-```
+未提交的改动先保留副本，确认文件与任务归属。已进入共享分支的改动按仓库的回退审批和评审流程处理，记录原提交与回退提交。
 
 ## 🔐 安全规范
 
@@ -532,7 +292,7 @@ git checkout -- file.ts
 
    - [快速开始](/frontend/quick-start/getting-started)
    - [开发规范](/frontend/quick-start/development-standards)
-   - [提交规范](/frontend/quick-start/commit-standards)
+   - [提交规范](/frontend/quick-start/08-git)
 
 2. **团队沟通**：
 
@@ -565,7 +325,7 @@ git checkout -- file.ts
 
 - [快速开始](/frontend/quick-start/getting-started)
 - [开发规范](/frontend/quick-start/development-standards)
-- [提交规范](/frontend/quick-start/commit-standards)
+- [提交规范](/frontend/quick-start/08-git)
 - [项目结构](/frontend/quick-start/project-structure)
 
 ::: tip 💡 提示

@@ -6,29 +6,27 @@ description: "jh4j-cloud-cli 版本说明与升级指南：各版本变化与升
 
 <AuthorTag :authors="['CHENY']" />
 
-> 当前 CLI：`@agile-team/jh4j-cloud-cli`（<NpmVersion pkg="@agile-team/jh4j-cloud-cli" fallback="0.6.3" />）。完整变更见仓库 `CHANGELOG.md`，本页只讲**使用者需要知道的事**。
+> 当前 CLI：`@agile-team/jh4j-cloud-cli`（<NpmVersion pkg="@agile-team/jh4j-cloud-cli" fallback="0.7.0" />）。完整变更见仓库 `CHANGELOG.md`，本页只讲**使用者需要知道的事**。
 
 ---
 
 ## 一、CLI 版本与模板版本是解耦的
 
-脚手架有**两个会变的版本号**，升级策略不同：
+| 想确认什么 | 查看方式 | 如何判断 |
+| --- | --- | --- |
+| 本机 CLI | `jh4j --version` | 与团队选定的 CLI 版本核对 |
+| 准备生成的模板 | `jh4j create h5-demo --template mobile.robot-h5 --yes --dry-run` | 查看实际标签、提交、选项和目标目录 |
+| 已经生成的工程 | 在工程中执行 `jh4j info .` | 以生成时的来源和元数据为准 |
 
-| 版本 | 当前 | 谁决定 | 升级方式 |
-|------|------|--------|---------|
-| CLI 版本 | <NpmVersion pkg="@agile-team/jh4j-cloud-cli" fallback="0.6.3" /> | 脚手架仓库发版 | `pnpm add -g @agile-team/jh4j-cloud-cli@latest`（全局安装）或 npx 每次拉最新 |
-| 模板版本 | Catalog 固定 **`v1.7.1`**（mobile.robot-h5） | Catalog `defaultRef` | CLI 升级 Catalog 后自动跟进；也可 `--ref` 提前覆盖试用 |
-
-- PC 模板（`jh4j-ui-template`）跟随 main 分支，无独立 pin；
-- 模板仓库本身可能领先于 Catalog 固定值（如 Robot_H5 已发布 `v1.8.0`：公司上下文闭环、core ^1.2.0 水印契约）——**想提前用**：`jh4j create --ref v1.8.0` 覆盖默认 ref 试跑，稳定后等 Catalog 跟进；
-- 已生成项目不受影响：项目内通过 `pnpm update` 自主升级，与脚手架无关。
+内置模板默认按语义版本选择最新正式 Git 标签。需要复现时显式指定 `--ref` 并核对提交。已有项目的依赖和业务改动独立维护，先比较模板差异，再按任务范围迁移。
 
 ---
 
-## 二、版本演进（0.5.0 → 0.6.3 使用者视角）
+## 二、版本演进 {#二、版本演进-0-5-0-→-0-6-3-使用者视角}
 
-| 版本 | 你能感知到的变化 |
-|------|----------------|
+| 版本 | 使用变化 |
+| --- | --- |
+| 0.7.0 | PC 与 H5 均采用 `latest` 正式标签策略，支持离线缓存、本地模板和结构化预览。Node.js 22.x 下限调整为 22.13。 |
 | 0.6.3 | 移动端模板基线升级 Robot_H5 `v1.7.1`（`@robot-h5/core@^1.1.4`：wl-mbase 宿主识别、App/PDA SDK 按需加载） |
 | 0.6.1~0.6.2 | JH4J 品牌终端主题（真彩渐变、`NO_COLOR` 兼容）；完成态结果面板分区重排；移动端基线 v1.7.0（PDA 兼容构建、动态标题、单头部导航） |
 | 0.6.0 | 模板直选（PC/移动端互不混淆）；**快速创建 vs 自定义创建**两种方式；创建完成结果面板；移动端模板接入 |
@@ -40,27 +38,18 @@ description: "jh4j-cloud-cli 版本说明与升级指南：各版本变化与升
 
 ## 三、升级操作
 
+临时体验新版本可用 `npx` 单次运行，先做环境检查和生成预览。
+
 ```bash
-# 全局安装方式：升级 CLI
-pnpm add -g @agile-team/jh4j-cloud-cli@latest
-jh4j doctor                 # 确认环境仍满足
-
-# npx 方式：无需升级，每次拉最新
-npx @agile-team/jh4j-cloud-cli@latest create my-app
-
-# 升级后建议
-jh4j list --json            # 确认 Catalog/模板版本
-jh4j cache list             # 需要时 cache clear 强制刷新
+npx @agile-team/jh4j-cloud-cli@latest doctor --json
+npx @agile-team/jh4j-cloud-cli@latest create pc-demo --template web.jh4j-mf-remote --yes --dry-run
 ```
 
-**回退**：全局安装指定版本即可 `pnpm add -g @agile-team/jh4j-cloud-cli@0.6.2`；已生成项目与 CLI 版本解耦，不受回退影响。
-
----
+若团队统一使用全局 CLI，先记录旧版本，再按分发约定升级。复现旧行为时，使用指定 CLI 版本与模板 `--ref`，将新工程生成到独立目录。
 
 ## 四、升级检查清单
 
-- [ ] `jh4j doctor` 全绿（Node 22.12+/24.x、pnpm ≥ 11.8、Git）
-- [ ] `jh4j list --json` 确认模板与 ref 符合预期
-- [ ] 缓存怀疑陈旧时 `jh4j cache clear` 或创建时加 `--no-cache`
-- [ ] 已生成项目按需手动升级（与 CLI 升级解耦）
-- [ ] `--ref` 试用的项目，在 Catalog 跟进后去掉 `--ref` 覆盖重新生成验证
+- [ ] 核对 Node.js、pnpm 和 Git，查看 `doctor` 的失败项和未检查项。
+- [ ] 核对目标模板、正式标签、提交和包源。远程预览可能更新本地缓存。
+- [ ] 在新目录试跑创建和启动，验证 PC 公共模块或 H5 对应预设。
+- [ ] 比较配置、锁文件和变更记录，再决定已有项目需要迁移的部分。

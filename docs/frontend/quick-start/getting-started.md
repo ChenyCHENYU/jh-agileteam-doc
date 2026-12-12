@@ -6,169 +6,80 @@ description: "前端工程体系快速开始：环境准备、脚手架创建项
 
 # 快速开始
 
-欢迎使用由金恒科技共享技术中心牵头、联合信息化中心共建的前端工程体系！本指南将帮助你快速上手我们的前端工程化实践。
+新建 PC 或 H5 项目先用[工程脚手架](/scaffold/create)生成工程。接手已有工程，先确认目标分支和联调环境，再进入仓库根目录。移动基座由平台团队提供，按[基座接入指南](/frontend/mobile-uniapp/quick-access)操作。
 
 <AuthorTag :authors="['ZhuXiang','CHENY','ZhongYu','XuQingYu','MaJiaRui']" />
 
 
 ## 环境准备
 
-闲话少叙，在开始之前，请确保你的开发环境满足以下要求：
-
 ### 必需工具
 
-- **Node.js**: >= 22.12（22 LTS 或 24.x，模板 engines 强制）
-- **包管理器**: pnpm >= 10.18.0 （团队推荐）或 npm >= 9.0.0
+在业务工程根目录核对 `.nvmrc`、`package.json` 的 `engines`、`packageManager` 和 `scripts`。新 PC 与 H5 模板使用 Node.js `^22.13.0 || ^24.0.0`，推荐 24，包管理器指定 `pnpm@11.8.0`。存量工程依照目标分支的声明，尤其留意使用 pnpm 10 的项目。
 
 ### 推荐工具
 
-- **编辑器**: [VS Code](https://code.visualstudio.com/) （团队标准编辑器）
-- **终端**: `git bash` / `cmder` 
-- **Git**: `>= 2.30.0`
-- **企业内部工具**: 金恒科技内部开发工具集
+团队编辑器、终端和 Git 配置见[开发环境](/views/guide/environment)。已有编辑器设置可先看[同步预览](./installation)，确认差异再合并。
 
 ## 安装依赖
 
 ### 安装 pnpm
 
-如果你还没有安装 pnpm，可以通过以下命令安装：
-
-```bash
-# 通过 npm 安装
-npm install -g pnpm
-
-# 或使用脚本安装（推荐）
-curl -fsSL https://get.pnpm.io/install.sh | sh -
-```
+用团队提供的安装方式准备项目声明的 pnpm 版本。切换工程时，重新在该工程终端核对版本。安装失败先查版本与包源，保留仓库的锁文件。
 
 ### 验证安装
 
 ```bash
-node -v   # 应该显示 v18.x.x 或更高版本
-pnpm -v   # 应该显示 10.x.x 或更高版本
+node --version
+pnpm --version
+git --version
+pnpm config get registry
+```
+
+PC 端再运行 `pnpm config get '@jhlc:registry'`。平台组件走私有 scope，定制的 `element-plus` 还要求默认源能解析企业包。H5 使用本仓库配置。
+
+<a id="方式一-云桌面环境"></a>
+<a id="方式二-内网环境"></a>
+<a id="个人设置方式"></a>
+
+### 包源与凭据
+
+| 现象 | 处理 |
+| --- | --- |
+| 云桌面、内网或 VPN 下包源不可达 | 按项目组提供的信息核对网络、域名解析和企业证书信任链。 |
+| 安装返回 401 / 403 | 确认对应源的账号与授权，使用用户级凭据或 CI 密钥。仓库 `.npmrc` 仅保留团队约定的非敏感配置和变量引用。 |
+| 定制包返回 404 | 查默认源是否提供锁定版本，再核对私有 scope 和访问权限。 |
+| 锁文件与清单不符 | 先核对分支及 pnpm 版本。确实调整依赖时，单独评审清单和锁文件差异。 |
+
+已有 `pnpm-lock.yaml` 时运行以下命令。新生成工程确实没有锁文件时，用 `pnpm install` 建立首份锁文件，再核对差异。
+
+```bash
+pnpm install --frozen-lockfile
 ```
 
 ## 启动项目
 
-进入项目目录并启动开发服务器：
-
-```bash
-cd your-office-project
-
-# 安装依赖
-pnpm install
-
-# 启动开发服务器
-pnpm dev
-```
-
-浏览器会自动打开 `http://localhost:xxxx`，你将看到项目首页。
-
-:::warning :eyes: 这里你要注意：
-
-因为项目存在本地私有包的依赖，你需要根据开发环境配置 `.npmrc` 文件。
-
-### 方式一：云桌面环境
-
-如果你在云桌面环境中开发，在项目根目录创建 `.npmrc` 文件并添加以下配置：
-
-```bash
-# 默认使用内网registry
-registry=http://172.18.248.130/
-
-# @jhlc scope 也使用内网registry
-@jhlc:registry=http://172.18.248.130/
-
-# pnpm配置
-shamefully-hoist=true
-strict-peer-dependencies=false
-
-# 关闭严格的SSL检查（如果内网registry是http）
-strict-ssl=false
-```
-
-### 方式二：内网环境
-
-如果你在内网环境中开发，在项目根目录创建 `.npmrc` 文件并添加以下配置：
-
-```bash
-# pnpm配置
-strict-peer-dependencies=false
-auto-install-peers=true
-shamefully-hoist=true
-
-# —— 私有 scope & 私服配置 ——
-@jhlc:registry=http://<内网registry地址>/
-
-# —— 私服鉴权（写死 token） ——
-always-auth=true
-//<内网registry地址>/:_authToken=<你的token>
-
-# —— 公共包依旧走官方源 ——
-registry=https://registry.npmjs.org/
-```
-
-### 个人设置方式
-
-如果不想在项目中配置 `.npmrc`，也可以在个人目录（`~/.npmrc`）全局配置，或者使用命令行临时配置：
-
-```bash
-# 设置 registry（替换为实际的内网地址）
-npm config set registry http://<内网registry地址>/
-
-# 安装依赖（使用 --force 或 --legacy-peer-deps）
-pnpm install --force
-# 或
-pnpm install --legacy-peer-deps
-```
-
-> **注意**：一般项目会预配置 `.npmrc`，若没有在项目根目录请手动添加该文件。请根据实际开发环境选择对应的配置方式，并将 `<内网registry地址>` 和 `<你的token>` 替换为实际值。
-
-:::
-
+在项目根目录运行 `pnpm dev`，按终端输出打开本地地址。PC 端验证公共模块能加载、当前账号能进业务菜单。H5 默认打开本地演示，检查页面切换和 Mock 请求。需要接入宿主时，按[移动 H5 环境配置](../mobile-h5/#环境配置)选择预设。
 
 ## 常用命令
 
-```bash
-# 开发
-pnpm dev              # 启动开发服务器
-pnpm build            # 构建生产版本
-pnpm preview          # 预览生产构建
-# 其他命令维护完插件等依赖后补
-```
+| 目标 | 新建 PC 业务工程 | Robot H5 |
+| --- | --- | --- |
+| 调试 | `pnpm dev`，本地后端用 `pnpm dev:local` | `pnpm dev`，基座 SIT 联调用 `pnpm dev:integrated` |
+| 检查 | `pnpm check` | `pnpm type-check`、`pnpm lint:check` |
+| 构建 | `pnpm build` 使用 DEV，SIT 用 `pnpm build:sit`，生产用 `pnpm build:prd` | `pnpm build:h5 --profile standalone` 或 `pnpm build:h5 --profile integrated`，环境按发布分支决定 |
+
+提交前检查实际脚本及构建产物的目标环境。H5 可核对 `dist/env.json` 中的 `build.environment` 和 `runtime.profile`。
 
 ## 下一步
 
-现在你已经成功创建并启动了项目，接下来可以：
-
-- 📚 阅读 [项目结构](/frontend/quick-start/project-structure) 了解详细的目录说明
-- 🎨 查看 [组件库](/ui-components/) 学习如何使用组件
-- 🛠️ 探索 [工程脚手架](/scaffold/) 了解项目创建与配置
-- 🎨 查看 [样式方案 — UnoCSS 最佳实践](/views/styling/unocss-best-practices) 使用原子化 CSS
-- 📖 参考 [PC 架构设计](/frontend/pc/architecture) 编写高质量代码
+- [PC 架构设计](../pc/architecture) · [平台组件](../pc/components/base-table) · [样式方案](/views/styling/)
+- [H5 路由与菜单](../mobile-h5/route-register) · [H5 项目内置 Skill](../mobile-h5/skills)
 
 ## 遇到问题？
 
-如果在使用过程中遇到问题：
-
-1. 查看 [疑难杂症](/views/troubleshooting/) 寻找解决方案
-2. 在文档页面下方的评论区留言
-3. 联系团队成员获取帮助（飞书）
+先查[疑难杂症](/views/troubleshooting/)。反馈时附端型、分支、运行命令、脱敏报错和复现步骤。
 
 ## 参与贡献
 
-金恒科技共享技术中心联合信息化中心共建的前端团队欢迎任何形式的贡献：
-
-- 🐛 报告 Bug（直接联系 409322）   
-- 💡 提出新功能建议（团队内部评审）
-- 📝 改进文档（直接在评论区留言或提交 PR）
-- 🔧 提交代码（遵循团队代码规范）
-
-请查看 [贡献指南](/frontend/quick-start/contributing) 了解详细的贡献流程和规范。
-
-::: tip 提示
-建议先阅读完整个指南版块，然后动手实践，这样能更快地掌握由金恒科技共享技术中心牵头、联合信息化中心共建的前端工程体系！如有疑问，请随时通过内部工号 409322取得联系或直接评论区留言。
-:::
-
-
-
+提交、评审与合并操作见[贡献指南](./contributing)。

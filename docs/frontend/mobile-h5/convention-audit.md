@@ -29,7 +29,7 @@ description: "触发词：审计 / 规范检查 / 代码审查 / check conventio
 | 接口路径一致 | `src/api/*.ts` 的路径与 `mock/*.ts` 的 URL 不匹配 → Error |
 | 类型定义 | data.ts 缺少 `interface` 或 `type` 定义 → Error |
 | Mock 数据池 | Mock 端点返回空数据或硬编码响应（未引用 dataPool） → Error |
-| 路由注册 | modules.ts / menu.ts 中未注册新页面 → Error |
+| 路由注册 | src/router/modules.mjs 中未注册新页面 → Error |
 | 组件导入 | 使用了未注册的组件（如 `<VanButton>` 未引入 Vant） → Error |
 
 ---

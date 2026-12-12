@@ -1,4 +1,4 @@
-import type { WalineInitOptions, WalineInstance } from "@waline/client";
+import type { WalineEmojiInfo, WalineInitOptions, WalineInstance } from "@waline/client";
 
 export interface WalineCommentsOptions extends Omit<WalineInitOptions, "el"> {
   el?: string | HTMLElement;
@@ -16,40 +16,49 @@ export function useWalineComments(options: WalineCommentsOptions) {
     enhanceApp() {
       if (typeof window === "undefined") return;
 
-          let walineInstance: WalineInstance | null = null;
+      let walineInstance: WalineInstance | null = null;
       let target: HTMLElement | null = null;
       let observer: IntersectionObserver | null = null;
-      let walineLoaded = false;
+      let mountTimer: number | undefined;
+      let emojiRequest: Promise<WalineEmojiInfo | null> | undefined;
 
-      const loadAndMount = async () => {
-        if (!target) return;
-
-        const isDark = document.documentElement.classList.contains("dark");
-
-        // 已初始化则只更新
-        if (walineInstance) {
-          walineInstance.update({ dark: isDark });
-          return;
+      // Waline 的默认表情包会直接请求 CDN。独立加载，离线时仍可使用评论编辑器。
+      async function loadEmoji() {
+        const folder = "https://unpkg.com/@waline/emojis@1.1.0/weibo";
+        try {
+          const res = await fetch(`${folder}/info.json`, { signal: AbortSignal.timeout(5000) });
+          if (!res.ok) return null;
+          const info: WalineEmojiInfo = await res.json();
+          if (!Array.isArray(info?.items) || typeof info.icon !== "string") return null;
+          return { ...info, folder };
+        } catch {
+          return null;
         }
+      }
 
-        // 动态导入 Waline（首次触发时才加载 JS + CSS）
-        // 发版后 chunk hash 变化可能导致 import 404——评论区非关键路径，静默降级
-        if (!walineLoaded) {
-          try {
-            const [{ init }] = await Promise.all([
-              import("@waline/client"),
-              import("@waline/client/style"),
-            ]);
-            walineLoaded = true;
-
-            walineInstance = init({
-              ...options,
-              el: target,
-              dark: isDark,
-            });
-          } catch (error) {
-            console.warn("[Waline] 资源加载失败（发版后缓存失联属正常，刷新即恢复）:", error);
+      const loadAndMount = async (element: HTMLElement) => {
+        if (target !== element || walineInstance) return;
+        try {
+          // ESM 复用模块缓存，每个文档页需要自己的评论实例。
+          const [{ init }] = await Promise.all([
+            import("@waline/client"),
+            import("@waline/client/style"),
+          ]);
+          if (target !== element || !element.isConnected || walineInstance) return;
+          walineInstance = init({
+            ...options,
+            emoji: options.emoji ?? false,
+            el: element,
+            dark: document.documentElement.classList.contains("dark"),
+          });
+          if (options.emoji === undefined) {
+            const emoji = await (emojiRequest ??= loadEmoji());
+            if (emoji && element === target && element.isConnected) {
+              walineInstance?.update({ emoji: [emoji] });
+            }
           }
+        } catch (error) {
+          console.warn("[Waline] 评论资源加载失败：", error);
         }
       };
 
@@ -67,7 +76,10 @@ export function useWalineComments(options: WalineCommentsOptions) {
             document.querySelector(".VPDoc .content") ||
             document.querySelector("main");
 
-          if (!container) return null;
+          if (!container) {
+            target = null;
+            return null;
+          }
 
           const footer = Array.from(container.children).find(
             (el) =>
@@ -86,7 +98,7 @@ export function useWalineComments(options: WalineCommentsOptions) {
       };
 
       const setupObserver = () => {
-        // 清理旧实例
+        window.clearTimeout(mountTimer);
         if (walineInstance) {
           walineInstance.destroy?.();
           walineInstance = null;
@@ -100,27 +112,27 @@ export function useWalineComments(options: WalineCommentsOptions) {
           observer = null;
         }
 
-        setTimeout(() => {
+        mountTimer = window.setTimeout(() => {
           const el = createTarget();
           if (!el) return;
 
           // IntersectionObserver: 评论区进入视口 200px 范围内时触发加载
           observer = new IntersectionObserver(
             (entries) => {
-              if (entries[0]?.isIntersecting) {
-                loadAndMount();
+              if (entries[0]?.isIntersecting && target === el) {
                 observer?.disconnect();
+                void loadAndMount(el);
               }
             },
             { rootMargin: "200px" }
           );
           observer.observe(el);
-        }, 300);
+        }, options.mountDelay ?? 300);
       };
 
       // 路由变化时重新挂载
       window.addEventListener("vitepress:route-change", setupObserver);
-      window.addEventListener("popstate", setupObserver);
+      // 前进、后退由 Layout 的路由监听统一处理，页内锚点变化不重建实例。
 
       if (document.readyState === "complete") {
         setupObserver();

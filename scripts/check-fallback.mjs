@@ -34,7 +34,7 @@ for (const p of walkFiles(join(root, "docs"), { test: (n) => /\.(md|ts|vue)$/.te
 // 组件数据源的静态 version（EcosystemTable / PackagesTable）
 {
   const eco = readFileSync(join(root, "docs/.vitepress/components/EcosystemTable/data.ts"), "utf8");
-  for (const m of eco.matchAll(/name:\s*"(@[^"]+)":[\s\S]{0,120}?version:\s*"([^"]+)"/g)) collect(m[1], m[2]);
+  for (const m of eco.matchAll(/name:\s*"([^"]+)",\s*version:\s*"([^"]+)"/g)) collect(m[1], m[2]);
   const pkgs = readFileSync(join(root, "docs/.vitepress/components/PackagesTable/data.ts"), "utf8");
   for (const m of pkgs.matchAll(/"wl-skills-(\w+)"[\s\S]{0,400}?version:\s*"([^"]+)"/g)) collect(`@agile-team/wl-skills-${m[1]}`, m[2]);
 }

@@ -19,17 +19,25 @@ description: "成本报表页面标准模板，适用于成本统计报表、跨
 
 ## 推荐页面模式
 
-**`TEMPLATE_DRIVEN`（配置驱动）** — 页面极简，报表逻辑由模板组件封装
+**`TEMPLATE_DRIVEN`（配置驱动）**。选择核算期间后，展开树形明细，核对各层小计与导出数据。
+
+本页是设计参考。`CostReportTemplate` 代表业务工程自行封装的组件，接入前先找到实际实现和 `config` 类型，核对查询字段、返回结构与接口权限。下方接口路径仅作示例。
 
 ## 文件结构
 
 ```text
 views/cost/report/
-├── index.vue       # 视图层：1-3 行，引用报表模板组件
+├── index.vue       # 视图层：引用报表模板组件
 └── data.ts         # 导出报表配置对象
 ```
 
 ```vue
+<script setup lang="ts">
+import { reportConfig } from './data'
+// 将示意路径替换为目标工程已有组件的实际路径
+import CostReportTemplate from './CostReportTemplate.vue'
+</script>
+
 <template>
   <div class="app-container app-page-container">
     <CostReportTemplate :config="reportConfig" />
@@ -96,7 +104,7 @@ GET    /cost/report/export             导出（多 Sheet Excel）
 ## 关联组件
 
 - [BaseTable](/frontend/pc/components/base-table) — 报表表格（支持树形展开）
-- [ECharts](/frontend/pc/components/ag-grid) — 对比柱状图
+- [ECharts 使用指南](https://echarts.apache.org/handbook/zh/get-started/) — 对比柱状图
 - [jh-pagination](/frontend/pc/components/jh-pagination) — 分页
 
 ## 关联 Skill

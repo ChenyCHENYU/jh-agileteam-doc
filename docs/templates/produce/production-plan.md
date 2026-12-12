@@ -257,11 +257,7 @@ import { straighteningConfig } from "./data";
 
 ```vue
 <!--
- * @Author: ChenYu ycyplus@gmail.com
- * @Date: 2026-02-04
- * @LastEditors: ChenYu ycyplus@gmail.com
- * @LastEditTime: 2026-02-06 16:12:54
- * @FilePath: \cx-ui-produce\src\components\template\FinishingAchievementTemplate\index.vue
+
  * @Description: 精整实绩管理 - 通用模板组件
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
 -->
@@ -664,11 +660,7 @@ onMounted(() => {
 
 ```typescript
 /*
- * @Author: ChenYu ycyplus@gmail.com
- * @Date: 2026-02-04
- * @LastEditors: ChenYu ycyplus@gmail.com
- * @LastEditTime: 2026-02-06 16:15:18
- * @FilePath: \cx-ui-produce\src\components\template\FinishingAchievementTemplate\data.ts
+
  * @Description: 精整实绩管理 - 通用业务逻辑
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
@@ -1362,11 +1354,7 @@ export function createUnqualifiedPage(config: FinishingAchievementConfig) {
 
 ```scss
 /*
- * @Author: ChenYu ycyplus@gmail.com
- * @Date: 2026-02-04
- * @LastEditors: ChenYu ycyplus@gmail.com
- * @LastEditTime: 2026-02-06 16:04:24
- * @FilePath: \cx-ui-produce\src\components\template\FinishingAchievementTemplate\index.scss
+
  * @Description: 精整实绩管理 - 通用样式
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
@@ -1531,11 +1519,7 @@ export function createUnqualifiedPage(config: FinishingAchievementConfig) {
 
 ```typescript
 /*
- * @Author: ChenYu ycyplus@gmail.com
- * @Date: 2026-02-04
- * @LastEditors: ChenYu ycyplus@gmail.com
- * @LastEditTime: 2026-02-04 09:08:39
- * @FilePath: \cx-ui-produce\src\views\produce\production-mmwr\jzsj\template\config.type.ts
+
  * @Description: 精整实绩管理 - 通用模板配置类型定义
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */

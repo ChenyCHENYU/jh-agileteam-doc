@@ -1,352 +1,122 @@
 ---
-description: "MachTable API 速查：GridOptions 统一配置契约（数据/布局/列交互/编辑/树分组/分页远程/持久化/安全）、ColDef 列定义、GridApi 12 领域命令与 Events 事件双通道…"
+description: MachTable Vue 使用示例与 API。查看 Props 默认值、列定义、事件参数、实例方法和插槽。
+pageClass: mach-doc
+outline: 2
 ---
 
-# API 参考
+# MachTable API 参考
 
-<AuthorTag :authors="['CHENY']" />
+在 Vue 3 中用 `MachTable` 渲染订单列表、可编辑台账和宽表。页面提供列定义和行数据，用事件接收选择或编辑结果，用实例方法执行清空、刷新和导出。
 
-[[toc]]
+## 接入速查 {#basic-usage}
 
-> 适用于 <NpmVersion pkg="@agile-team/mach-table" fallback="0.38.0" />。`GridOptions<TData>` 是 Core、Vue 与 React 的统一配置契约：Vue 模板使用 kebab-case，React/TypeScript 使用 camelCase。建议用 `defineGridOptions<T>()` 或 `satisfies GridOptions<T>` 保留完整类型推断。
+按场景看真实页面的操作和 API，再复制最小接入代码。[RobotAdmin 实战场景](./getting-started#demo) · [最小 Vue 接入代码](./getting-started#install)
 
-```ts
-const options = defineGridOptions<Order>({
-  rowKey: "id",
-  columnDefs,
-  rowData,
-  columnLayout: "fit"
-});
-```
-
-## GridOptions — 数据与身份
-
-| 配置 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `columnDefs` | `(ColDef<T> \| ColDefGroup<T>)[] \| null` | `[]` | 列与分组表头定义 |
-| `rowData` | `T[] \| null` | `[]` | 本地行数据；与 `datasource` 不同时使用 |
-| `rowKey` | `FieldPath<T> \| (row: T) => string \| number` | 自动 ID | 稳定业务主键；编辑、选择保持、事务、树和远程数据强烈建议提供 |
-| `rowNumber` | `boolean` | Vue/React `true`，Core `false` | 列加载后自动显示序号 |
-| `defaultColDef` | `Partial<ColDef<T>>` | 内置默认列 | 全列默认值 |
-| `columnTypes` | `Record<string, Partial<ColDef<T>>>` | `{}` | 通过 `colDef.type` 复用的语义列类型 |
-| `initialState` | `GridState` | — | 列与首批数据就绪后原子恢复的 v2 状态 |
-
-`rowKey` 支持点路径和派生函数，返回值必须稳定、非空且全数据集唯一：
-
-```ts
-rowKey: "identity.id";
-// 或
-rowKey: (row) => `${row.tenantId}:${row.id}`;
-```
-
-## GridOptions — 布局、主题与密度
-
-| 配置 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `size` | `"compact" \| "normal" \| "large"` | `"normal"` | 联动字号、行高和间距 |
-| `theme` | `"light" \| "dark" \| "auto"` | `"light"` | 明暗主题；`auto` 跟随系统 |
-| `rowHeight` / `headerHeight` | `number` | 随密度 | 行高/单层表头高度 |
-| `getRowHeight` | `(params) => number` | — | 可变行高 |
-| `rowBuffer` | `number` | `8` | 视口上下预渲染行数 |
-| `columnLayout` | `"normal" \| "fit"` | `"normal"` | `fit` 持续填满容器 |
-| `enableColumnResize` | `boolean` | `false` | 开启鼠标、触控、双击和键盘列宽调整 |
-| `domLayout` | `"normal" \| "autoHeight"` | `"normal"` | 自动高度只用于小型本地表（不能与 `datasource` 混用） |
-| `rowStyleRules` | `readonly RowStyleRule<T>[]` | `[]` | 条件整行颜色，首条命中 |
-| `stripedRows` | `boolean` | `false` | 斑马纹 |
-| `showCellBorders` | `boolean` | `false` | 纵向单元格边框 |
-
-默认虚拟布局的宿主必须有明确高度；空态/加载态/错误态预留 180px 最小展示空间（`--mach-overlay-min-height` 可覆盖）。
-
-## GridOptions — 列交互
-
-| 配置 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `columnMenu` | `boolean` | `false` | 表头排序、固定、宽度和显隐菜单 |
-| `multiSort` | `boolean` | `true` | Shift 叠加多列排序 |
-| `manualSorting` | `boolean` | `false` | 只更新排序模型和事件，由服务端执行 |
-| `manualFiltering` | `boolean` | `false` | 只更新过滤模型和事件，由服务端执行 |
-| `quickFilterText` | `string \| null` | `null` | 跨列快速搜索 |
-| `advancedFilterModel` | `AdvancedFilterModel \| null` | `null` | 可序列化 AND/OR/NOT 表达式树 |
-| `aggFuncs` | `Record<string, (values) => unknown>` | 内置函数 | 自定义聚合函数 |
-
-## GridOptions — 选择、编辑和剪贴板
-
-| 配置 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `rowSelection` | `"none" \| "single" \| "multiple"` | `"none"` | 行选择模式 |
-| `editType` | `"cell" \| "fullRow"` | `"cell"` | 单元格或原子整行编辑 |
-| `editableIndicator` | `"hover" \| "always" \| "none"` | `"hover"` | 可编辑铅笔提示策略 |
-| `singleClickEdit` | `boolean` | `false` | 单击开始编辑 |
-| `rowEditValidator` | `(params) => result \| Promise<result>` | — | 整行跨字段校验 |
-| `undoStackSize` | `number` | `100` | 撤销栈容量；`0` 关闭 |
-| `enableRangeSelection` | `boolean` | `false` | Excel 式单元格范围 |
-| `fillHandle` | `boolean` | `true` | 范围填充柄 |
-| `suppressClipboard` | `boolean` | `false` | 禁用复制、剪切和粘贴 |
-| `contextMenu` | `boolean` | `false` | 内置右键菜单 |
-| `getContextMenuItems` | `(params) => items \| null` | 内置项 | 自定义菜单 |
-| `flashCells` | `boolean` | `true` | 值变化后的短暂高亮 |
-
-## GridOptions — 树、分组、详情和固定行
-
-| 配置 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `treeData` | `boolean` | `false` | 树数据模式（与 `rowGroup`/`masterDetail` 互斥） |
-| `childrenKey` | `string` | `"children"` | 本地子节点字段 |
-| `isTreeRowExpandable` | `(params) => boolean` | — | 标记可远程展开节点 |
-| `loadTreeChildren` | `async ({ data, node, api, signal }) => rows` | — | 可取消、去重的懒加载 |
-| `autoCheckedChildren` | `boolean` | `true` | 树选择父子联动 |
-| `defaultExpandAll` | `boolean` | `false` | 初始展开全部 |
-| `masterDetail` | `boolean` | `false` | 主从详情 |
-| `detailRowHeight` | `number` | `240` | 详情行高度 |
-| `detailRowRenderer` | `(params) => RenderOutput` | — | 详情 renderer |
-| `isRowExpandable` | `(params) => boolean` | 全部 | 详情行展开条件 |
-| `detailToggleColumn` | `boolean` | `true` | 自动详情展开列 |
-| `applyRowDrag` | `boolean` | `true` | 行拖动后自动应用重排 |
-| `pinnedTopRowData` / `pinnedBottomRowData` | `T[] \| null` | `[]` | 顶部/底部固定行 |
-
-## GridOptions — 分页与远程数据
-
-| 配置 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `pagination` | `boolean \| PaginationConfig` | `true` | 默认客户端分页每页 20 条；`datasource` 无限模式自动关闭 |
-| `datasource` | `GridDatasource<T>` | — | 无限/随机访问数据源 |
-| `datasourceMode` | `"sequential" \| "block"` | `"sequential"` | 顺序追加或随机块模型 |
-| `blockSize` | `number` | `100` | 每块行数 |
-| `infiniteBufferRows` | `number` | `40` | 顺序模式预取阈值 |
-| `maxBlocksInCache` | `number` | `12` | 随机块 LRU 容量 |
-| `datasourceMaxConcurrentRequests` | `number` | `4` | 活动请求上限 |
-| `blockPrefetch` | `number` | `1` | 相邻块预取半径 |
-| `datasourceRowCount` | `number` | — | 首次响应前的已知总量 |
-| `datasourceRetryCount` / `RetryDelay` / `RetryJitter` | `number` | `2` / `300` / `0.15` | 自动重试次数/首退避毫秒/抖动比例 |
-| `asyncTransactionWaitMillis` | `number` | `16` | 异步事务合并窗口 |
-| `dataProcessor` | `GridDataProcessor<T> \| (() => GridDataProcessor<T>)` | — | 单表独占异步过滤/排序处理器（≥ `dataProcessorMinRows` 默认 5000 行才启用） |
-
-普通 B 端请求分页优先使用适配包 `/workflows` 的 `useMachTableQuery()`；百万级可跳转长列表再选 `datasourceMode: "block"`。
-
-## GridOptions — 状态持久化与呈现
-
-```ts
-interface GridPersistenceOptions {
-  key: string; // 应包含应用、租户、用户和表格场景
-  sections?: readonly ("columns" | "sort" | "filter" | "pagination" | "selection" | "expansion")[];
-  store?: GridStateStore; // 默认安全的 localStorage，可接后端/IndexedDB
-  debounceMs?: number; // 默认 160
-}
-```
-
-| 配置 | 默认值 | 说明 |
+| 场景 | 传什么 | 怎么拿结果 |
 | --- | --- | --- |
-| `persistence` | `false` | 自动加载并保存 v2 GridState；`sections: ["columns"]` 仅保存列偏好 |
-| `initialState` | — | 首屏恢复，不自动保存 |
-| `loading` / `error` | `false` / `null` | 加载/错误覆盖层（error 优先于空状态） |
-| `overlayLoadingTemplate` / `overlayNoRowsTemplate` / `overlayErrorTemplate` | 内置 | 文本、HTMLElement 或工厂；字符串默认纯文本渲染 |
-| `watermark` | `false` | Canvas 平铺水印 |
-| `showSummary` / `summaryMethod` | `false` | 底部合计行与每列合计文本 |
-| `statusBar` | `false` | 行数、选择数和范围聚合状态栏 |
-| `locale` | 中文 | 文案覆盖；提供 `LOCALE_EN` |
-| `components` / `features` | `{}` / `[]` | 实例级 renderer/editor 注册表与扩展 |
-| `actionPolicy` | — | 操作列权限、确认和异常策略 |
-| `suppressCellFocus` / `suppressHeaderFocus` | `false` | 关闭相应键盘焦点 |
+| 显示本地列表 | `row-data`、`column-defs`、`row-key` | `@row-clicked` 取 `rowNode.data` |
+| 勾选或批量处理 | `selectionColumn()`、`row-selection="multiple"` | `@selection-changed` 取 `selectedRows` |
+| 自定义状态列 | `#cell-status="{ value }"` | 在插槽内使用字段值 |
+| 服务端分页 | `useMachTableQuery()` 提供的 `bindings` | `request` 返回当前页及总数 |
 
-## ColDef — 列定义
+## 组件属性 {#props}
 
-### 标识、标题与宽度
+表格中的默认值来自内核。项目配置了全局默认值或 `preset` 时，显式传入的 prop 优先。Vue 模板使用表中的 kebab-case 名称，TypeScript 配置用 camelCase。
 
-| 属性 | 类型 | 默认 | 说明 |
-| --- | --- | --- | --- |
-| `colId` | `string` | `field` 或 `col_{i}` | 列唯一标识（排序/过滤/列状态都以它为键） |
-| `field` | `string` | — | 数据取值字段，支持点路径 `a.b.c` |
-| `headerName` | `string` | `field` | 表头文本 |
-| `align` / `headerAlign` | `"left" \| "center" \| "right"` | `"center"` | 单元格/表头对齐 |
-| `width` | `number` | 内容测宽 | 显式首选宽度 px |
-| `autoWidth` | `boolean` | `true` | 未声明 width 时按内容抽样测宽（每列最多 100 行，默认 80–360px） |
-| `minWidth` / `maxWidth` | `number` | `80` / 360 | 边界；表头完整展示不受限 |
-| `flex` | `number` | `0` | 弹性权重：容器有余量时按权重分配 |
-| `pinned` | `"left" \| "right" \| boolean` | — | 固定列；`true` 等价 `"left"` |
-| `hide` | `boolean` | `false` | 初始隐藏 |
-
-### 交互开关
-
-| 属性 | 类型 | 默认 | 说明 |
-| --- | --- | --- | --- |
-| `sortable` | `boolean` | `true` | 点击表头排序（asc → desc → 无） |
-| `resizable` | `boolean` | `true` | 需表格级 `enableColumnResize: true` 才生效 |
-| `movable` | `boolean` | `true` | 拖拽表头换位 |
-| `filter` | `boolean \| "text" \| "number" \| "date" \| "set"` | `false` | 过滤器类型；`true` 等价 `"text"`，过滤摘要自动显示为表头 tag |
-| `filterParams` | `{ values?, maxValues? }` | — | set 过滤器候选值；默认从数据派生（上限 500） |
-
-### 值与渲染
-
-| 属性 | 说明 |
-| --- | --- |
-| `valueGetter` | 取值（替代 field）；排序/过滤/导出一致使用 |
-| `valueFormatter` | 显示格式化；返回非字符串自动 `String()` |
-| `valueSetter` | 写值（编辑/粘贴/填充/撤销统一入口）；返回是否变更 |
-| `valueParser` / `valueSerializer` | 同步规范输入值 / 决定剪贴板、CSV 与 XLSX 的输出值（`target: "clipboard" \| "csv" \| "xlsx"`） |
-| `status` | `true` 用默认状态色；映射 `{ label, color }` 支持语义色（success/warning/danger/info/neutral）或 CSS 色 |
-| `cellRenderer` | 函数返回 `string \| HTMLElement \| { el, destroy }`，或字符串查注册表（内置 `statusTag`/`progressBar`/`link`） |
-| `cellRendererParams` | 渲染器参数通道 |
-| `cellClass` / `cellStyle` | 附加类名 / 动态行内样式（条件标红等） |
-| `tooltipValueGetter` | 覆盖默认 title |
-| `wrapText` / `autoHeight` | 换行 / 内容驱动行高（canvas 测量，仅首帧） |
-| `type` | 从全局 `columnTypes` 解析语义类型，可叠加 |
-
-```ts
-const columns = [
-  { field: "customer", headerName: "客户", maxWidth: 280 },
-  { field: "status", headerName: "状态", status: true },
-  { field: "planStatus", headerName: "计划状态", status: {
-    S1B: { label: "待复核", color: "danger" },
-    S1C: { label: "已完成", color: "success" }
-  } }
-];
-```
-
-### 编辑与行
-
-| 属性 | 说明 |
-| --- | --- |
-| `editable` | `boolean \| (p) => boolean`；粘贴/填充/Delete 只写可编辑格 |
-| `cellEditor` | `"text" \| "number" \| "date" \| "select"`、工厂函数或注册名；内置按值类型自动推断 |
-| `cellEditorParams` | select 选项：`{ values }` 或 `{ options: [{ label, value }] }` |
-| `validate` | 返回字符串时显示错误并拒绝写入；支持异步（唯一性/库存/权限等服务端规则） |
-| `checkboxSelection` | 复选框列（单选模式呈 radio） |
-| `selectable` | 行级禁选；全选/分组级联自动跳过 |
-| `rowDrag` | 行拖拽手柄列 |
-| `rowGroup` | 作为分组字段（多列多级） |
-| `aggFunc` | `sum/avg/count/min/max/first/last` 或 `aggFuncs` 注册的自定义 |
-| `autoRowSpan` / `rowSpan` / `colSpan` | 自动合并连续相同值 / 回调式跨行 / 跨列 |
-| `initialSort` | `"asc" \| "desc"` 初始排序 |
-| `onCellClick` / `onCellDoubleClick` | 列级单元格事件 |
-
-### ColDefGroup（多级表头）
-
-```ts
-{
-  headerName: "业务信息",
-  children: [
-    { field: "name", headerName: "名称" },
-    { headerName: "指标", children: [{ field: "score", headerName: "分数" }] } // 任意嵌套
-  ]
-}
-```
-
-表头行数自动 = 最大嵌套深度；叶子列交互不受分组影响；列状态按 `colId` 保留。
-
-## GridApi — 12 个领域化命令
-
-`createGrid()`、Vue/React 的 `useMachTable()` 返回同一套 API。根级只负责生命周期、配置、事件和批处理；API 与各领域对象均被冻结。
-
-### 根级
-
-| 方法 | 说明 |
-| --- | --- |
-| `batch(callback)` | 合并回调内的模型、布局和渲染更新；嵌套安全 |
-| `whenReady()` | 首次布局和 `gridReady` 后返回当前 API |
-| `getOption(key)` / `updateOptions(patch)` | 读取合并后当前值 / 原子校验并更新配置 |
-| `on(event, listener)` | 订阅事件并返回解除函数 |
-| `destroy()` / `isDestroyed()` | 释放全部资源 / 查询销毁状态 |
-
-### `api.rows`
-
-| 方法 | 说明 |
-| --- | --- |
-| `setData(rows)` | 全量替换本地数据；稳定 `rowKey` 保留选择语义 |
-| `transact({ add?, addIndex?, remove?, update? })` | 同步增量事务 |
-| `transactAsync(transaction, { signal? })` / `flushTransactions()` | 异步事务队列 / 立即提交 |
-| `getCount()` / `getAt(index)` / `getById(id)` | 行数 / 按展示索引 / 按稳定 ID 取 RowNode |
-| `forEach(callback)` / `forEachDisplayed(callback)` | 遍历全部 / 过滤排序后的展示行 |
-| `reorder(fromIndex, toIndex)` | 本地行重排 |
-| `isRemote()` / `reload({ signal? })` | 是否远程 / 重载远程数据 |
-| `ensureLoaded(start, end)` / `purgeCache()` / `getCacheSnapshot()` | 随机块区间加载 / 清缓存 / 缓存诊断 |
-
-### `api.columns`
-
-| 方法 | 说明 |
-| --- | --- |
-| `getDefinitions()` / `setDefinitions(defs)` | 读取或替换列定义 |
-| `getState()` / `setState(state)` / `resetState()` | 列状态快照、恢复和重置 |
-| `setVisible(colId, visible)` / `setPinned(colId, side)` / `move(colId, toIndex)` / `setWidth(colId, width)` | 显隐 / 固定 / 顺序 / 程序化列宽（不受 `enableColumnResize` 限制） |
-| `fit(width?)` / `autoSize(colId)` / `autoSizeAll()` | 缩放 / 按内容自动宽度 |
-| `openWorkbench(anchor?)` / `closeWorkbench()` / `getWorkbenchItems()` | 内置列工作台 |
-
-### `api.selection`
-
-| 方法 | 说明 |
-| --- | --- |
-| `getRows()` / `getNodes()` / `getIds()` / `getVisibleRows()` | 已选行、节点、ID、可见已选行 |
-| `setRows(rows, clearOthers?)` / `setById(id, selected?, clearOthers?)` | 设置选择 |
-| `selectAll(filteredOnly?)` / `clear()` | 全选（可仅过滤结果）/ 清空 |
-| `getMode()` / `setMode(mode)` | 单选、多选或关闭 |
-| `getRange()` / `clearRange()` | 单元格范围选择 |
-
-远程"全选全部查询结果"由 `/workflows` 的 `useMachTableQuery()` 表达为 `allMatching + excludedKeys`，不会要求客户端加载全部 ID。
-
-### `api.editing`
-
-| 方法 | 说明 |
-| --- | --- |
-| `startCell({ rowIndex, colId, keyPress? })` / `startRow(rowIndex)` | 开始单元格 / 原子整行编辑 |
-| `isRowActive(rowIndex?)` / `stop({ cancel? })` | 编辑中判断 / 异步提交或取消 |
-| `getChanges()` / `getDirtyRowIds()` | 待保存变更 / 脏行 ID |
-| `markSaved(rowIds?)` / `rollback(rowIds?)` | 确认变更 / 回滚脏行 |
-| `save(handler, rowIds?)` | 快照化保存，返回 `submitted/saved/failures/conflicts` 明细 |
-| `undo()` / `redo()` / `canUndo()` / `canRedo()` | 撤销重做 |
-
-### 其余领域
-
-| 领域 | 关键方法 |
-| --- | --- |
-| `api.filtering` | `getModel()/setModel()`、`getAdvancedModel()/setAdvancedModel()`、`getQuickText()/setQuickText()`、`isPresent(colId?)` |
-| `api.sorting` | `getModel()` / `setModel()` |
-| `api.pagination` | `isEnabled()/setEnabled()`、`getPage()/setPage()`、`getPageSize()/setPageSize()`、`getPageCount()`、`getTotalRowCount()` |
-| `api.hierarchy` | `isRowExpanded/setRowExpanded`、`isTreeRowLoading`、`loadTreeChildren(id, { force? })`、`isGroupExpanded/setGroupExpanded`、`setAllGroupsExpanded`、`setAllDetailsExpanded` |
-| `api.view` | `getRoot()`、`scrollToRow(index, position?)`、`refreshCells(params?)`、`refreshLayout()`、`flush()`、`setOverlay(...)`、`getPinnedRows/setPinnedRows` |
-| `api.state` | `get()` 获取版本化 GridState；`apply(state, { sections?, emitEvents? })` 原子恢复 |
-| `api.io` | `exportCsv(params?)`（默认防公式注入）、`exportMatrix(params?)`（保留原始值类型）、`importCsv(text, options?)`、`importMatrix(rows, options?)`、`print()`、`copyRange()` |
-| `api.diagnostics` | `get()`、`getPerformance()`、`resetPerformance()`——开发/测试/遥测用，不驱动业务状态 |
-
-导入限制：每次矩阵装载最多 **10000 数据行、100000 单元格**（含表头），不静默截断；`mode` 支持 `"replace" | "append" | "paste"`，paste 复用交互校验与撤销管线。
-
-## Events — 事件双通道
-
-事件双通道：`options.onXxx` 回调与 `api.on(type, fn)`（返回取消函数）；Vue 模板用 kebab-case（`@cell-value-changed`）。所有事件对象都含 `type` 与 `api`。
-
-### 生命周期与错误
-
-| 事件 | 载荷 | 说明 |
+| 属性 | 类型 | 默认与行为 |
 | --- | --- | --- |
-| `gridReady` | `api` | grid 可交互 |
-| `gridDestroyed` | — | `destroy()` 执行时触发 |
-| `modelUpdated` | `rowCount` | 数据管道刷新后 |
-| `gridError` | `code, error, source, context?` | 用户回调/数据源/持久化抛错时隔离上报；`code` 为稳定错误码（`DATA_SOURCE_ERROR`/`VALIDATION_ERROR`/`RENDERER_ERROR` 等），业务监控按 `code` 聚合 |
+| `column-defs` | `VueColumnDefinition<Row>[] \| null` | `[]`。普通列、分组列和选择列统一配置在这里。 |
+| `row-data` | `Row[] \| null` | `[]`。本地分页传全量行，服务端分页传当前页。 |
+| `row-key` | `FieldPath<Row> \| ((row: Row) => string \| number)` | 未设置。远程分页、选择和行更新使用唯一且稳定的业务键，如 `id`。 |
+| `default-col-def` | `Partial<ColDef<Row>>` | 默认居中、允许排序、缩放和移动，最小宽度 `80`。列自己的配置可覆盖。 |
+| `column-layout` | `'auto' \| 'normal' \| 'fit'` | `'auto'`。结合列的 `width`、`minWidth`、`flex` 决定布局。 |
+| `enable-column-resize` | `boolean` | `false`。开启表格级列宽拖动，仍受列的 `resizable` 约束。 |
+| `size` | `'compact' \| 'normal' \| 'large'` | `'normal'`，行高 `36`、表头高 `40`，可用 `row-height`、`header-height` 覆盖。 |
+| `striped-rows` / `theme` | `boolean` / `'light' \| 'dark' \| 'auto'` | `false` / `'light'`。控制斑马纹和主题。 |
+| `row-selection` | `'none' \| 'single' \| 'multiple'` | `'none'`。开启后可通过 `selectionColumn()` 显示选择列。 |
+| `select-on-row-click` | `boolean` | `true`。设为 `false` 可将行点击和勾选操作分开。 |
+| `row-style-rules` | `readonly RowStyleRule<Row>[]` | 未设置。按行数据命中规则后应用样式，例如突出成分偏差。 |
+| `row-drag-policy` | `RowDragPolicy<Row>` | 未设置。配合拖拽列，用 `canDrag` 和 `canDrop` 判断哪些行可调整。 |
+| `enable-range-selection` | `boolean` | `false`。开启单元格范围选择。 |
+| `show-summary` / `summary-method` | `boolean` / `GridOptions<Row>['summaryMethod']` | `false` / 未设置。按需开启表尾汇总，并计算每列内容。 |
+| `pagination` | `boolean \| PaginationConfig` | 默认本地分页，每页 `20` 条。设为 `false` 关闭，或传 `mode: 'server'` 和分页状态。 |
+| `loading` / `error` | `boolean` / `unknown` | `false` / `null`。控制加载和错误状态。 |
+| `overlay-error-template` | `OverlayTemplate` | `''`。可传文本、DOM 节点或返回对应内容的函数。 |
+| `preset` | `string \| readonly string[] \| false` | 未传时使用全局默认预设。`false` 忽略预设。 |
+| `grid-class-name` / `grid-aria-label` | `string` | 网格内部的类名与可访问名称。外层用 Vue 的 `class` 和 `style`。 |
 
-### 交互事件
+## 列配置 {#columns}
 
-| 分类 | 事件 | 载荷要点 |
+| 字段 | 类型或取值 | 使用场景 |
 | --- | --- | --- |
-| 单元格/行 | `cellClicked` `cellDoubleClicked` `cellContextMenu` `rowClicked` `rowDoubleClicked` | `event, rowNode, rowIndex, column, colDef, value` |
-| 选择 | `selectionChanged` | `selectedNodes, selectedRows`——树形级联、分组级联、API 设置均触发一次 |
-| 排序/过滤 | `sortChanged` `filterChanged` | `sortModel` / `filterModel + advancedFilterModel` |
-| 列 | `columnResized` `columnMoved` `columnVisibilityChanged` `displayedColumnsChanged` | 拖拽帧 `finished: false`，松手/API 提交 `true`；自动持久化只响应完成事件 |
-| 编辑 | `cellEditingStarted/Stopped` `rowEditingStarted/Stopped` `cellValueChanged` `dirtyStateChanged` | `cellValueChanged` 是编辑/粘贴/填充/清除/剪切/undo/redo 的**统一写值事件** |
-| 范围与拖拽 | `rangeSelectionChanged` `rowDragEnd` | 框选范围 / 行移动（`applied` 标识是否已应用） |
-| 树与明细 | `detailToggled` `treeChildrenLoaded` `treeChildrenLoadFailed` | 展开状态；懒加载成功含 `children`，失败同时进 `gridError` |
-| 分页 | `paginationChanged` | `page, pageSize, pageCount, total` |
+| `field`、`colId`、`headerName` | 行字段路径、列 ID、表头文字 | `field` 读取行数据，`colId` 提供稳定身份。操作列可用独立 `colId`。 |
+| `width`、`minWidth`、`maxWidth`、`flex` | `number` | 固定宽度、宽度边界或余量分配。 |
+| `pinned`、`align` | `'left' \| 'right'`、`'left' \| 'center' \| 'right'` | 固定列、对齐单元格。 |
+| `sortable`、`filter` | `boolean`、`boolean \| 'text' \| 'number' \| 'date' \| 'set'` | 启用排序和指定筛选器。 |
+| `valueGetter`、`valueFormatter` | `(params) => value`、`(params) => string` | 派生原始值和格式化显示值。 |
+| `render` | `(row, params) => VNodeChild` | 在 Vue 列配置中渲染复合内容。也可用对应列的插槽。 |
+| `editable`、`cellEditor` | `boolean \| (params) => boolean`、编辑器 | 开启表格内编辑。复杂编辑可用 `#editor-列ID`。 |
+| `children` | 子列定义数组 | 跟随组的 `headerName` 生成分组表头。 |
+| `selectionColumn()`、`dragColumn()` | 特殊列定义 | 在列定义中加上选择框或行拖拽手柄，并配合表格的行选择配置或拖拽策略使用。 |
+
+下面是一项可加到 `defineVueColumns<Order>()` 中的编辑列。双击单元格编辑，保存时按行键提交业务接口。[编辑和批量保存](./recipes)
 
 ```ts
-// 方式一：options 回调
-createGrid(host, {
-  onSelectionChanged: (e) => saveDraft(e.selectedRows),
-  onCellValueChanged: (e) => audit(e.colDef.field, e.oldValue, e.newValue)
-});
-
-// 方式二：api.on（返回取消函数）
-const off = api.on("rangeSelectionChanged", (e) => console.log("框选", e.range));
-off();
+{ field: 'quantity', headerName: '数量', editable: true, cellEditor: 'number' }
 ```
 
-## 深入阅读
+## 事件 {#events}
 
-- 场景代码见[场景示例](./recipes)；
-- 仓库完整文档：[GridOptions](https://github.com/ChenyCHENYU/MachTable/blob/main/docs/api/grid-options.md) · [ColDef](https://github.com/ChenyCHENYU/MachTable/blob/main/docs/api/col-def.md) · [GridApi](https://github.com/ChenyCHENYU/MachTable/blob/main/docs/api/grid-api.md) · [Events](https://github.com/ChenyCHENYU/MachTable/blob/main/docs/api/events.md) · [Exports](https://github.com/ChenyCHENYU/MachTable/blob/main/docs/api/exports.md)。
+Vue 事件接收一个对象，公共字段为 `type` 和 `api`。Core 用 `api.on('selectionChanged', fn)` 订阅同一事件，返回取消函数。
+
+| Vue 事件 | 触发时机 | 常用参数 |
+| --- | --- | --- |
+| `grid-ready` | 网格就绪 | `{ api }` |
+| `selection-changed` | 选择结果或所选行快照变化 | `{ selectedRows, selectedNodes, source? }` |
+| `row-clicked` / `row-double-clicked` | 点击或双击记录行 | `{ rowNode, rowIndex, event }` |
+| `cell-clicked` | 点击单元格 | `{ rowNode, rowIndex, column, colDef, value, event }` |
+| `sort-changed` | 排序模型变化 | `{ sortModel }` |
+| `filter-changed` | 筛选模型变化 | `{ filterModel, advancedFilterModel }` |
+| `pagination-changed` | 分页状态变化 | `{ page, pageSize, pageCount, total, source? }`，页码从 `1` 开始。 |
+| `cell-value-changed` | 单元格值修改后 | `{ oldValue, newValue, data, rowNode, rowIndex, column, colDef }` |
+| `row-drag-end` | 行拖拽结束 | `{ rowNode, fromIndex, targetIndex, applied }`，`applied` 表示网格已应用移动。 |
+| `grid-error` | 网格执行遇到错误 | `{ code, error, source, context? }` |
+
+## 实例方法 {#methods}
+
+模板 ref 暴露 `getApi(): GridApi<Row> | null`、`getResolvedConfig(): GridOptions<Row>` 和 `explainOption(key)`。使用 `useMachTable<Row>()` 时，在模板绑定 `:ref="table.ref"`，在脚本中通过 `table.api.value` 调用。挂载前 API 为 `null`，网格完成首次布局后 `ready.value` 为 `true`。
+
+`useMachTable<Row>({ selection: true })` 另外提供响应式的 `selectedRows`。发运工作台用它在勾选批次时更新配载统计。[查看勾选联动](./getting-started#scene-shipping)
+
+| 方法 | 参数与返回值 | 用途 |
+| --- | --- | --- |
+| `api.selection.getRows()` / `clear()` | `Row[]` / `void` | 读已选记录、清空选择。 |
+| `api.rows.getById(id)` | `string → RowNode<Row> \| undefined` | 用行 ID 定位记录。 |
+| `api.rows.forEach(callback)` | `(node, index) => void` | 遍历网格行。排产工作台用它读取拖拽生效后的顺序。 |
+| `api.rows.transact(transaction)` | `RowTransaction<Row> → void` | 按事务批量新增、修改和删除行。 |
+| `api.pagination.setPage(page)` | `number → void` | 跳至指定页，页码从 `1` 开始。 |
+| `api.filtering.setQuickText(text)` | `string \| null \| undefined → void` | 设置全局快速搜索。 |
+| `api.editing.getChanges()` / `save(handler)` | `GridChange<Row>[]` / `Promise<GridBatchSaveResult<Row>>` | 读取变更、交由业务保存函数处理。 |
+| `api.editing.undo()` / `redo()` | `boolean` | 撤销或重做编辑，返回本次操作是否成功。 |
+| `api.selection.getRange()` / `api.io.copyRange()` | `GridCellRange \| null` / `Promise<boolean>` | 读取当前单元格范围、复制选区。 |
+| `api.columns.fit(width?)` | `number? → void` | 按可用宽度调整列。 |
+| `api.io.exportCsv(params?)` | `CsvExportParams? → string` | 返回 CSV 文本。可选仅导出已选行、加 BOM 或修改分隔符。下载由调用方处理。 |
+
+## 插槽 {#slots}
+
+指定列时，插槽后缀用 `colId`，未设置时用 `field`。例如 `field: 'status'` 对应 `#cell-status`。
+
+| 插槽 | 作用域参数 | 用途 |
+| --- | --- | --- |
+| `cell-列ID` / `cell` | `CellRendererParams<Row>`，常用 `value`、`data`、`rowIndex`、`api` | 自定义单元格，或提供通用渲染。 |
+| `header-列ID` / `header` | `HeaderComponentParams<Row>` | 自定义表头。 |
+| `editor-列ID` / `editor` | `value`、`setValue(value)`、`commit()`、`cancel()` 等 | 自定义编辑控件。 |
+| `actions` | `CellRendererParams<Row>` | 渲染列 ID 为 `op` 的操作列。 |
+| `detail` | `DetailRowRendererParams<Row>` | 渲染主从详情，结合 `master-detail` 开启。 |
+| `loading` / `empty` | 无 | 自定义加载和空列表占位。错误占位用 `overlay-error-template`。 |
+
+## 原生与 React {#core-and-react}
+
+Core 通过 `createGrid(host, options)` 使用同一套数据、列定义和领域 API。React 适配器按 camelCase 传 props，事件用 `onSelectionChanged` 等回调。[原生与 React 接入](./getting-started)
+
+完整签名见仓库的 [GridOptions](https://github.com/ChenyCHENYU/MachTable/blob/main/docs/api/grid-options.md) · [ColDef](https://github.com/ChenyCHENYU/MachTable/blob/main/docs/api/col-def.md) · [GridApi](https://github.com/ChenyCHENYU/MachTable/blob/main/docs/api/grid-api.md) · [Events](https://github.com/ChenyCHENYU/MachTable/blob/main/docs/api/events.md) · [Exports](https://github.com/ChenyCHENYU/MachTable/blob/main/docs/api/exports.md)。

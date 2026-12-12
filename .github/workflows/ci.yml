@@ -22,7 +22,7 @@ jobs:
       - name: 安装依赖
         run: pnpm install --frozen-lockfile
 
-      # 全量校验 + 构建：typecheck → gen:data → sidebar/孤儿页/写死版本/团队数据/死链 → SSG → sitemap/体积/锚点
+      # 全量校验 + 构建：类型、头像、导航、版本、团队数据、链接、静态产物和锚点
       - name: 构建与全量校验
         run: pnpm build
 

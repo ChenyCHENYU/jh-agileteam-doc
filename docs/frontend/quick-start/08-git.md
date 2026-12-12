@@ -1,15 +1,10 @@
 ---
-description: "平台规范第 08 条 · 强制度：🔴 必遵。本项目强制使用 @robot-admin/git-standards 完整模式（Commitizen + Commitlint +…"
+description: "前端业务工程的个人分支、提交格式、Commitizen 与 Git Hooks 排查。"
 ---
 
 # Git 分支 & 提交规范（08）
 
-> **平台规范第 08 条** · 强制度：🔴 必遵。本项目强制使用 `@robot-admin/git-standards` 完整模式（Commitizen + Commitlint + Husky + ESLint + Prettier + Oxlint + lint-staged）。
-
-::: info 来源
-`@agile-team/wl-skills-kit` · `standards/08-git.md` ·
-工具链：[`@robot-admin/git-standards`](https://www.npmjs.com/package/@robot-admin/git-standards) v1.0.3
-:::
+以下提交规则适用于启用 `@robot-admin/git-standards` 的前端工程。先核对目标仓库的 `package.json`、Commitizen 配置与 Hooks，其他仓库按各自贡献说明执行。[分支策略与合并要求](./contributing)
 
 <AuthorTag :authors="['ZhuXiang','CHENY','ZhongYu','XuQingYu','MaJiaRui']" />
 
@@ -17,28 +12,20 @@ description: "平台规范第 08 条 · 强制度：🔴 必遵。本项目强�
 
 ## 提交方式（强制）
 
-初始化后，两种方式均可唤醒规范化提交：
+在已确认的个人或任务分支上逐项检查 `git diff --cached`。PC 与 H5 新模板启用提交工具时均提供以下脚本。
 
 ```bash
-# 方式一：通过 package.json scripts（推荐，无需全局安装）
-bun run cz
-npm run cz
-
-# 方式二：通过 git 子命令（需全局安装 commitizen）
-npm install -g commitizen
-git cz
+pnpm cz
 ```
 
-::: danger 禁止
-`git commit -m "xxx"` 直接提交 — 绕过 commitizen 交互，可能不符合 commitlint 规则，husky 会拦截。
-:::
+按交互提示填写类型、范围与描述，修复项目 Hook 报告的问题后重新检查暂存差异。
 
 ---
 
 ## 完整提交流程
 
 ```
-bun run cz / git cz
+pnpm cz
     │
     ▼
 .cz-config.js → 交互式选类型、填 scope、写描述
@@ -184,6 +171,8 @@ bunx oxlint --max-warnings 0
 
 ## 分支命名规范
 
+采用指定个人分支的业务项目沿用项目组分配的名称，按个人分支、`dev`、`sit` 的顺序合并。下面的命名示例仅用于明确采用任务分支的仓库。
+
 ```
 feat/xxx       新功能
 fix/xxx        Bug 修复
@@ -198,7 +187,7 @@ test/xxx       测试相关
 
 ## AI 辅助 commit message
 
-AI 在协助生成提交信息时，按以下格式输出建议（由开发者通过 `bun run cz` 交互式确认，**不主动执行 git commit**）：
+AI 在协助生成提交信息时，按以下格式输出建议（由开发者通过 `pnpm cz` 交互式确认，**不主动执行 git commit**）：
 
 ```
 feat(模块名): 中文描述（≤88字符）
@@ -213,37 +202,20 @@ feat(模块名): 中文描述（≤88字符）
 
 ### Husky Hooks 未执行
 
-**现象**：提交时没触发 lint，直接提交成功。
-**原因**：Git Bash / WSL 下 hook 文件缺少执行权限。
+先检查项目是否启用 Git 工具、依赖是否按锁文件安装、当前 Git Hook 路径是否指向项目管理的目录。
 
 ```bash
-# 检查权限（应显示 -rwxr-xr-x）
+git config --show-origin --get core.hooksPath
 ls -la .husky/pre-commit .husky/commit-msg
-
-# 修复权限
-chmod +x .husky/pre-commit .husky/commit-msg
 ```
 
 ### Commitizen 提示 "git-cz command not found"
 
-```bash
-# 推荐：使用 npm scripts，无需全局安装
-npm run cz  # 或 bun run cz
-
-# 若需全局安装
-npm install -g commitizen
-```
+确认当前工程有 `cz` 脚本和本地 Commitizen 依赖，并已安装开发依赖。按项目的包管理器运行 `pnpm cz`。
 
 ### Windows 下 Husky 不工作
 
-```bash
-# 检查 hooksPath
-git config core.hooksPath
-
-# 如果不是 .husky，重置
-git config --unset core.hooksPath
-npm run prepare  # 重新初始化 husky
-```
+用 Git Bash 查看上述命令结果。Husky 版本不同，路径可能为 `.husky/_`。先核对项目 `prepare` 脚本与现有 Hooks 的来源，保留其他工具的配置。
 
 ### Doctor 快速诊断
 

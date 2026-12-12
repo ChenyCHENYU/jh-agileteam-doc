@@ -12,14 +12,9 @@ description: "wl-skills-bd 使用指南：从安装配置到日常开发中 Skil
 
 ## 安装与初始化
 
-```bash
-# 要求 Node.js >= 22
-npx @agile-team/wl-skills-bd init   # 预览安装计划（v0.30 起默认预览）
-npx @agile-team/wl-skills-bd init --plan-hash <hash> --confirm   # 确认写入
-npx @agile-team/wl-skills-bd doctor            # 体检
-```
+按[后端快速上手](../quick-start#一、环境准备)预览并确认安装。`compact` 默认保留包内资源，安装记录位于 `.wl-skills/state/bd/manifest.json`。在多模块仓库中先选定根目录、契约和检查范围。
 
-`init` 写入受管 manifest（`.wl-skills-bd/`），重复执行不盲目覆盖本地修改；v0.31 起共享文件按本包贡献哈希合并，`--force` 也不会覆盖用户与其他包的内容。`diff` 查看漂移，`check` 验证安装完整性，`update` 增量升级。
+下文 `wl-skills-bd` 代表工程约定的执行器。本地依赖可用 `npx --no-install wl-skills-bd`。`PLAN_HASH` 需替换为各自预览返回的 `planHash`，审阅差异后再运行确认命令。
 
 ---
 
@@ -34,23 +29,14 @@ npx @agile-team/wl-skills-bd doctor            # 体检
 # 2. 代码生成（三段式安全确认）
 wl-skills-bd codegen validate wl-contract.json        # 校验契约合法性
 wl-skills-bd codegen plan     wl-contract.json        # 预览将生成的文件
-wl-skills-bd codegen apply    wl-contract.json --plan-hash <hash> --confirm
+wl-skills-bd codegen apply    wl-contract.json --plan-hash PLAN_HASH --confirm
 
-# 3. 产物（17 个文件，无业务命令时）
-#    controller/XxxController.java
-#    service/XxxService.java
-#    mapper/XxxMapper.java + mapper/xml/XxxMapper.xml
-#    entity/Xxx.java + dto/SaveDTO.java + dto/UpdateDTO.java + dto/QueryDTO.java + vo/DetailVO.java
-#    db/migration/V{version}__{desc}.sql
-#    test/.../XxxServiceTest.java（行为契约测试）
-#    + OpenAPI 3 + 权限码 + 各层接口
-
-# 4. Java 质量门
-mvn verify -Pwl-quality                               # J1-J8 全部阻断
-
-# 5. 规范审计
-wl-skills-bd validate src/main --format sarif --output reports/backend.sarif
+# 3. 检查 Maven Profile 与代码规范
+mvn help:all-profiles
+wl-skills-bd validate src/main --json
 ```
+
+按[新服务产物清单](./new-service)核对实际生成内容。父 POM 配置了严格质量门时运行 `mvn verify -Pwl-quality`，按本项目启用的规则和报告判断结果。
 
 ### 示例（示意）：含糊契约会被 validate 拒绝
 
@@ -79,10 +65,10 @@ wl-skills-bd task "加个分页查询接口"    # → add-api 模式
 
 # 3. 增量生成
 wl-skills-bd codegen plan wl-contract.json   # 只预览变化的文件
-wl-skills-bd codegen apply wl-contract.json --plan-hash <hash> --confirm
+wl-skills-bd codegen apply wl-contract.json --plan-hash PLAN_HASH --confirm
 
 # 4. 审计（只加载相关规范子集）
-wl-skills-bd validate src/main --task add-api
+wl-skills-bd validate src/main --rules B1,B2,B5,B8,B12,B20
 ```
 
 ---
@@ -96,7 +82,9 @@ wl-skills-bd validate src/main --task add-api
 wl-skills-bd validate src/main               # 全量 B1-B32 扫描
 
 # 2. 安全修复（仅 B3/B5 标记为可自动修复）
-wl-skills-bd safe-fix src/main --plan-hash <hash> --confirm
+wl-skills-bd fix plan src/main --rules B3,B5 --json
+# 仅在核对候选及影响范围后执行
+wl-skills-bd fix apply src/main --rules B3,B5 --plan-hash PLAN_HASH --confirm
 #    B3: SELECT * → <include refid="BaseColumns"/>
 #    B5: 缺少 @Transactional(rollbackFor) → 补齐
 
@@ -106,7 +94,7 @@ wl-skills-bd validate src/main               # 确认修复无引入新问题
 # 4. 变更审查统一质量门（v0.24：Git 变更 + 规则 + 历史基线 + 豁免 + 断言 + 平台适配 + 供应链 + 覆盖率）
 wl-skills-bd review run                      # 当前变更全量门禁
 wl-skills-bd review run --module order       # 仅目标模块（真实限制扫描范围）
-wl-skills-bd review baseline                 # 冻结历史基线，新增问题增量阻断
+wl-skills-bd review baseline plan --json     # 预览项目基线差异
 ```
 
 ---
@@ -117,14 +105,16 @@ wl-skills-bd review baseline                 # 冻结历史基线，新增问题
 
 ```bash
 # 初始化配置
-wl-skills-bd config init --project wl-sale --module sale --port 10000 --db-cluster cx
+wl-skills-bd config init --project demo-sale --module sale --port 10000 --db-cluster cx
 
 # 体检（静态 + 连通性探测）
 wl-skills-bd config doctor              # L0~L8 静态体检
 wl-skills-bd config doctor --probe      # + DB/Redis/Nacos TCP 探测
 
 # 环境迁移
-wl-skills-bd config migrate --to huaxin --plan-hash <hash> --confirm
+wl-skills-bd config migrate --to siteA --plan
+# 核对目标环境与差异后再写入
+wl-skills-bd config migrate --to siteA --apply --plan-hash PLAN_HASH --confirm
 
 # 故障诊断
 wl-skills-bd troubleshoot "Communications link failure"
@@ -138,7 +128,9 @@ wl-skills-bd troubleshoot "Communications link failure"
 
 ```bash
 # 1. 配置模块边界
-cp .wl-skills-bd/catalog.config.example.json .wl-skills-bd/catalog.config.json
+# 本地依赖已安装且首次建立目录时，从执行包取示例，保留已有配置
+mkdir -p .wl-skills-bd
+cp -n node_modules/@agile-team/wl-skills-bd/files/.wl-skills-bd/catalog.config.example.json .wl-skills-bd/catalog.config.json
 
 # 2. 日常工作流
 wl-skills-bd catalog check --module order          # 确认模块新鲜
@@ -175,7 +167,9 @@ wl-skills-bd test gen wl-contract.json --output src/test/java/.../XxxServiceTest
 
 ```bash
 # 后端导出权限码
-wl-skills-bd export-permissions --output docs/SYS_PERMISSION_INFO.md
+wl-skills-bd permissions export wl-contract.json --output reports/SYS_PERMISSION_INFO.md --json
+# 评审后确认写入权限清单
+wl-skills-bd permissions export wl-contract.json --output reports/SYS_PERMISSION_INFO.md --plan-hash PLAN_HASH --confirm
 
 # 契约比对（strict 模式）
 wl-skills-bd contract diff wl-contract.json \

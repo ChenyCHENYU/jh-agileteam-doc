@@ -21,7 +21,7 @@ description: "本文档仅列出移动端 H5 独有的扩展规范。通用开�
 路由定义的 `name` 必须与组件 `defineOptions({ name })` 完全一致：
 
 ```ts
-// router/modules.ts
+// router/modules.mjs
 { name: 'DemoForm', path: '/demo/form', component: () => import('@/views/demo/form/index.vue') }
 
 // views/demo/form/index.vue
@@ -127,7 +127,7 @@ import { get, post, put, del } from '@/utils/http'
 
 ### Mock 配套
 
-每个 API 必须配套 Mock 数据，位于 `mock/` 目录。开发环境 `VITE_USE_MOCK=true` 时自动启用。
+每个 API 必须配套 Mock 数据，位于 `mock/` 目录。本地 `pnpm dev` 默认使用演示预设，正式预设按目标环境连接接口。
 
 ---
 
@@ -137,22 +137,13 @@ import { get, post, put, del } from '@/utils/http'
 
 | 文件 | 职责 |
 |---|---|
-| `base.ts` | 基础路由 — Root（重定向到 Dashboard）、Login、404 |
-| `menu.ts` | TabBar 路由 — 4 个主 Tab 页面 |
-| `modules.ts` | 子页面路由 — 所有非 Tab 页面（25+ 条） |
-| `router-guards.ts` | 路由守卫 — NProgress / Token 校验 / 权限校验 |
+| `src/router/modules.mjs` | 定义通用业务、独立应用、账号、演示四组路由 |
+| `build/app-profiles.json` | 按应用预设选择首页、Tab、账号与演示模块 |
+| `src/router/router-guards.ts` | 校验会话、宿主上下文和访问权限，记录页面缓存 |
 
 ### 权限校验流程
 
-```
-路由跳转
-  → 白名单路由？ → 直接放行
-  → 无 Token？ → 跳转登录页
-  → 已有 Token → isRouteAllowed(path)？
-      → 允许 → 进入页面
-      → 拒绝 → 跳转 404
-  → 权限数据为空 → 降级放行（避免白屏）
-```
+正式预设先完成登录或宿主会话交接，获取菜单和按钮权限，再核对业务页面的 `meta.permissionPath` 与表单的 `permissionAction`。权限请求失败时重新校验。空权限演示仅用于本地 Mock。详见[路由注册](./route-register)。
 
 ---
 

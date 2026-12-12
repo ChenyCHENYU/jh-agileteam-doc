@@ -1,8 +1,8 @@
 import { defineConfig } from "vitepress";
-import { nav } from "./config/nav";
-import { sidebar } from "./config/sidebar";
-import { search } from "./config/search";
-import { vite } from "./config/vite";
+import { nav } from "./config/nav.ts";
+import { sidebar } from "./config/sidebar.ts";
+import { search } from "./config/search.ts";
+import { vite } from "./config/vite.ts";
 
 /**
  * VitePress 主配置文件
@@ -10,8 +10,9 @@ import { vite } from "./config/vite";
  */
 export default defineConfig({
   title: "AGILE TEAM",
-  description: "从需求到上线的 AI 工程化体系 — 五包全链路 · 生态 npm 包矩阵 · 持续演进",
+  description: "金恒研发文档与工程生态，涵盖项目架构、开发规范、组件工具、平台手册、AI 协作与测试交付。",
   lang: "zh-CN",
+  cleanUrls: true,
 
   // 站点图标
   head: [
@@ -20,15 +21,24 @@ export default defineConfig({
     ["meta", { name: "theme-color", content: "#667eea" }],
     // Open Graph（og:image 必须是绝对 URL，否则社交爬虫不抓图）
     ["meta", { property: "og:type", content: "website" }],
-    ["meta", { property: "og:title", content: "AGILE TEAM — AI 工程体系文档站" }],
-    ["meta", { property: "og:description", content: "从需求到上线的 AI 工程化体系 — 五包全链路 · 生态 npm 包矩阵 · 持续演进" }],
     ["meta", { property: "og:image", content: "https://www.jhat.tech/logo.png" }],
     // Twitter Card
     ["meta", { name: "twitter:card", content: "summary" }],
-    ["meta", { name: "twitter:title", content: "AGILE TEAM — AI 工程体系" }],
-    ["meta", { name: "twitter:description", content: "从需求到上线的 AI 工程化体系 — 五包全链路 · 生态 npm 包矩阵" }],
     ["meta", { name: "twitter:image", content: "https://www.jhat.tech/logo.png" }],
   ],
+
+  transformHead({ pageData, siteData }) {
+    const title = pageData.title && pageData.title !== siteData.title
+      ? `${pageData.title} · ${siteData.title}`
+      : siteData.title;
+    const description = pageData.description || siteData.description;
+    return [
+      ["meta", { property: "og:title", content: title }],
+      ["meta", { property: "og:description", content: description }],
+      ["meta", { name: "twitter:title", content: title }],
+      ["meta", { name: "twitter:description", content: description }],
+    ];
+  },
 
   // 主题配置
   themeConfig: {
@@ -78,7 +88,9 @@ export default defineConfig({
       next: "下一页",
     },
 
-    // 大纲
+    // 文档目录与页内大纲
+    sidebarMenuLabel: "文档目录",
+    aside: true,
     outline: {
       label: "页面导航",
       level: [2, 4],
@@ -90,6 +102,7 @@ export default defineConfig({
 
   // Markdown 配置
   markdown: {
+    image: { lazyLoad: true },
     lineNumbers: true,
     theme: {
       light: "github-light",

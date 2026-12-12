@@ -315,7 +315,7 @@ npx playwright test your-script.spec.js --reporter=list
 
 ## E2E 工程化生成（v0.8.0+，run-gen --type e2e）
 
-除 Skill 级脚本生成外，包 v0.8.0 起支持从 `page-spec.json` 批量生成**工程级 Playwright 工程**（对标 wl-ui-produce 32 页 e2e 实战并模板化超越）：
+从 `page-spec.json` 生成独立的 Playwright 工程时，先核对输出目录、页面路由和选择器适配方式。
 
 | 能力 | 说明 |
 |------|------|
