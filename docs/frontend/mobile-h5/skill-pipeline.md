@@ -45,7 +45,7 @@ description: "移动端 AI Skill 流水线以 RobotH5 项目（Vant 4 + Vue 3.5 
 ④ page-codegen ─── 生成 src/views/{domain}/{module}/  ◄──┘
        │              （index.vue + index.scss + data.ts 三文件分离）
        ↓
-⑤ route-register ── 注册到 router/modules.ts 或 menu.ts
+⑤ route-register ── 注册到 src/router/modules.mjs 与 build/app-profiles.json
        │
        ↓
 ⑦ convention-audit ─ 扫描本次变更 → P0/P1/P2 审计报告 + 自动修复
@@ -66,7 +66,7 @@ description: "移动端 AI Skill 流水线以 RobotH5 项目（Vant 4 + Vue 3.5 
 | ② | api-spec | page-spec.json 或原型描述 | `docs/api-spec/{module}.md` | 移动端独有：完整接口规格文档（字段/类型/示例） |
 | ③ | api-contract | api-spec.md / page-spec / 需求描述 | `src/api/{module}.ts` | 前端 API 调用代码 |
 | ④ | page-codegen | page-spec + api.md | `views/{module}/` 三文件组 | 卡片布局（primary/secondary/tags/meta 层级） |
-| ⑤ | route-register | 页面路径、标题、缓存策略 | `router/modules.ts` 或 `menu.ts` | Hash/History 双模式；Uniapp 写 pages.json |
+| ⑤ | route-register | 页面路径、标题、缓存策略 | `src/router/modules.mjs` 和 `build/app-profiles.json` | 按预设选择首页与 Tab |
 | ⑥ | mock-gen | data.ts 类型定义 | `mock/{module}.ts` + data.ts 常量 | 双产物：data.ts 常量 + mock 端点 |
 | ⑦ | convention-audit | 本次变更的所有文件 | P0/P1/P2 审计报告 + 自动修复 | 三级分级 + 设计令牌检查 |
 
@@ -74,32 +74,32 @@ description: "移动端 AI Skill 流水线以 RobotH5 项目（Vant 4 + Vue 3.5 
 
 ## 与 PC 端的差异对比
 
-| 对比项 | PC 端（13 个 Skill） | 移动端 H5（7 个 Skill） |
+| 对比项 | PC 端 | 移动端 H5（7 个 Skill） |
 |--------|---------------------|------------------------|
-| Skill 数量 | 13 个 | 7 个（聚焦代码生成链路） |
+| Skill 来源 | 目标项目已接入的 Kit | H5 仓库的 7 个内置 Skill |
 | 双线入口 | prototype-scan + spec-doc-parse | 仅 prototype-scan |
 | 业务文档沉淀 | business-doc-extract | 无（移动端聚焦碎片化生成） |
 | 接口处理 | api-contract 一步到位 | api-spec + api-contract 两步拆分 |
 | Mock 生成 | page-codegen 内置 | ⑥ 独立 Skill，双产物 |
 | 路由/菜单 | menu-sync（对接权限系统） | route-register（本地路由注册） |
-| 数据同步 | menu/dict/permission-sync | 无（移动端不走后端权限系统） |
-| 环境配置 | env-config | 无（移动端环境配置简单） |
+| 数据同步 | menu/dict/permission-sync | 正式预设核对菜单与按钮权限 |
+| 环境配置 | env-config | 应用预设和部署环境分别配置 |
 | 规范审计 | convention-audit | convention-audit（P0/P1/P2 三级 + 设计令牌） |
 | 页面布局 | 表格行布局（BaseTable + AGGrid） | 卡片布局（Vant 卡片 + 分层设计） |
-| UI 组件库 | Element Plus + @jhlc/common-core | Vant 4 / uv-ui |
-| 样式体系 | Windi CSS + SCSS | UnoCSS + SCSS + `--ds-*` 设计令牌 |
-| 文件规范 | 四文件分离（index/data/scss/api） | 三文件分离（.vue **禁止 `<style>` 块**） |
+| UI 组件库 | Element Plus + @jhlc/common-core | Vant 4 |
+| 样式体系 | 按项目样式配置 | UnoCSS + SCSS + `--ds-*` 设计令牌 |
+| 文件规范 | 按 PC 仓库页面规范组织 | 三文件分离（.vue **禁止 `<style>` 块**） |
 
 ---
 
 ## 自动调度机制
 
-所有 Skill 通过关键词自动匹配，无需手动选择：
+用关键词定位仓库中的 Skill，核对编辑器实际读取的规则和结果。
 
 ```text
 用户输入 "扫描原型"
   → AI 匹配 prototype-scan Skill
-  → 加载 .github/skills/prototype-scan/SKILL.md
+  → 加载 .github/skills/prototype-scan/skills.md
   → 按规则执行并输出 page-spec.json
 
 用户输入 "生成页面"
@@ -167,13 +167,13 @@ wl-mbase 是基于 **Uniapp** 的跨端项目（H5 + 小程序），与 Robot_H5
 
 | 维度 | Robot_H5 | wl-mbase |
 |------|----------|----------|
-| 页面注册 | `router/modules.ts` | `src/pages.json`（Uniapp 配置式） |
+| 页面注册 | `src/router/modules.mjs` | `src/pages.json`（Uniapp 配置式） |
 | 路由跳转 | `router.push()` | `uni.navigateTo()` |
 | 组件 | Vant 4 | uv-ui / Uniapp 内置 |
 | 条件编译 | 无 | `#ifdef H5` / `#ifdef MP-WEIXIN` |
 | 网络请求 | axios | `uni.request` 封装 |
 
-> wl-mbase 目前未接入 wl-skills-kit 的 Skill 体系（无 `.github/skills/`），页面开发以 Robot_H5 的 Skill 为参考，手动适配 Uniapp 语法差异。
+> 基座项目按[移动基座文档](../mobile-uniapp/)及其仓库的页面注册、条件编译和验证要求开发。
 
 ---
 

@@ -12,20 +12,14 @@ description: "wl-skills-test 使用指南：安装配置与三类测试 Skill �
 
 ## 安装与初始化
 
+在实际目标仓库使用项目已安装的执行器。新项目先按[快速上手](./quick-start)准备开发依赖，已有项目直接核对宿主入口。
+
 ```bash
-# 安装（11 规范 + 13 Skill + 模板 + 9 编辑器配置）
-npx @agile-team/wl-skills-test init
-
-# 预览
-npx @agile-team/wl-skills-test --dry-run
-
-# 体检
-npx @agile-team/wl-skills-test doctor
+npx --no-install wl-skills-test doctor
+npx --no-install wl-skills-test doctor-host --host codex --json
 ```
 
-安装后，AI 编辑器自动识别 `.github/skills/` 下 13 个 Skill 和 `.github/standards/` 下 11 条规范。
-
----
+默认 `compact` 模式将规范和技能正文保留在包内，项目中只放所选宿主的入口及安装记录。按实际编辑器替换 `codex`。入口诊断通过后，在一次真实任务中核对工具判定和检查结果。
 
 ## 工作流 A：从需求文档生成测试方案和用例
 
@@ -48,17 +42,17 @@ npx @agile-team/wl-skills-test doctor
 
 ## 工作流 B：从契约自动生成用例（契约驱动）
 
-适用场景：已有 kit/bd 机器契约，一键生成测试用例。
+按需选一条生成命令。核对契约路径和输出文件，避免覆盖已有用例。
 
 ```bash
 # 生成测试用例 Markdown
-npx @agile-team/wl-skills-test run-gen --contract ./wl-contract.json
+npx --no-install wl-skills-test run-gen --contract ./wl-contract.json
 
 # 生成 Playwright 脚本
-npx @agile-team/wl-skills-test run-gen --contract ./page-spec.json --type playwright
+npx --no-install wl-skills-test run-gen --contract ./page-spec.json --type playwright --output ./tests/orders.spec.js
 
 # 生成 JMeter jmx 脚本
-npx @agile-team/wl-skills-test run-gen --contract ./wl-contract.json --type jmeter --threads 200
+npx --no-install wl-skills-test run-gen --contract ./wl-contract.json --type jmeter --output ./perf-test.jmx
 ```
 
 | 契约来源 | 格式 | 自动生成 |
@@ -71,25 +65,23 @@ npx @agile-team/wl-skills-test run-gen --contract ./wl-contract.json --type jmet
 
 ## 工作流 C：冒烟测试执行
 
-适用场景：开发提测前，执行冒烟套件验证。
+按改动范围选出冒烟用例。执行前确认请求目标、测试账号和清理方式。以下命令分别对应两类资产，按需选择。
+
+**接口测试。** 例子假定本机 8080 端口运行隔离测试服务，数据库允许写入和清理。`run-api` 可能实际新增、修改或删除数据。已有登录认证时使用项目配置的测试档案。
 
 ```bash
-# 1. 筛选冒烟套件
-#    在 AI 编辑器说"筛选冒烟用例" → smoke-test-selector
-
-# 2. 执行 API 接口测试（从契约自动发请求）
-npx @agile-team/wl-skills-test run-api --contract ./wl-contract.json --base-url http://localhost:8080
-
-# 3. 执行 Playwright 自动化测试
-npx @agile-team/wl-skills-test run-playwright --test-dir ./tests/
-
-# 4. 执行 JMeter 性能测试
-npx @agile-team/wl-skills-test run-jmeter --jmx ./perf-test.jmx --threads 200
+npx --no-install wl-skills-test run-api --contract ./wl-contract.json --base-url http://localhost:8080
 ```
 
-run-api 执行后统一产出到 `test-reports/`（`api-报告.md` + `api-result.json`），含 DAG 步骤明细、四层断言结果、负例/权限/契约漂移章节与转测判定；二次执行后 `report --trend` 可查看历史趋势。
+在 `test-reports/api-报告.md` 和 `api-result.json` 中核对断言、跳过项以及创建、清理和复验结果。
 
----
+**页面测试。** 核对 `./tests/` 内脚本依赖、目标地址和登录态。目录中应仅含本轮计划执行的脚本，运行后查看失败步骤和跳过原因。
+
+```bash
+npx --no-install wl-skills-test run-playwright --test-dir ./tests/
+```
+
+压测单独按[性能测试方案](./performance)执行。确认压测窗口与负载后，使用 `run-jmeter --jmx ./perf-test.jmx` 读取已核定的 JMX 配置。
 
 ## 工作流 D：测试代码审计与修复
 
@@ -97,10 +89,10 @@ run-api 执行后统一产出到 `test-reports/`（`api-报告.md` + `api-result
 
 ```bash
 # 审计测试代码（T1-T25 确定性规则）
-npx @agile-team/wl-skills-test audit --target ./tests/
+npx --no-install wl-skills-test audit --target ./tests/
 
-# 自动修复反模式（F1-F6）
-npx @agile-team/wl-skills-test fix --target ./tests/
+# 预览拟修改的脚本和规则（F1-F6）
+npx --no-install wl-skills-test fix --target ./tests/ --dry-run
 ```
 
 | 修复项 | 说明 |
@@ -117,11 +109,12 @@ npx @agile-team/wl-skills-test fix --target ./tests/
 ```text
 $ wl-skills-test audit --target ./tests/
 audit: 12 files scanned
-  ✗ T2  hardcoded-url     tests/login.spec.ts:8     "http://172.28.99.172:9000"
+  ✗ T2  hardcoded-url     tests/login.spec.ts:8     "https://api.example.com"
   ✗ T12 hard-wait         tests/order.spec.ts:41     waitForTimeout(3000)
   ⚠ F6  test-name         tests/smoke.spec.ts:15     缺少 should 前缀
 summary: 2 error / 1 warning
 
+# 确认预览后执行写入，再检查差异和复扫结果
 $ wl-skills-test fix --target ./tests/
 fix: F3 修复 order.spec.ts:41（waitForTimeout → waitForSelector）
 fix: F4 修复 login.spec.ts:8（URL → BASE_URL）
@@ -135,26 +128,13 @@ fix: F6 规范化 1 个测试名
 
 ## 工作流 E：DI 质量门（CI 集成）
 
-适用场景：CI/CD 中卡门，阻断不合格的上线。
+示例假设本轮实际执行 150 条，`round-results.json` 是各轮执行摘要组成的数组。将 `150` 替换为各轮 `total - skipped` 之和。`defects.json` 是同一范围内的缺陷数组。
 
 ```bash
-# CI 质量门（退出码 0=通过 / 1=阻断）
-node quality-gate.js \
-  --defects defects.json \
-  --cases 150 \
-  --audit-dir ./tests/
+npx --no-install wl-skills-test gate --defects ./defects.json --cases 150 --round-results ./round-results.json
 ```
 
-4 指标上线判定：
-
-| # | 指标 | 阈值 |
-|---|------|------|
-| 1 | DI 密度 | < 0.3 |
-| 2 | 致命缺陷关闭率 | 100% |
-| 3 | 严重缺陷关闭率 | 100% |
-| 4 | 最差模块缺陷收敛 | ≤20% |
-
----
+检查密度、致命和严重缺陷关闭状态、最差模块收敛情况及实际执行证据。[计算示例和阻断原因](./metrics)
 
 ## MCP 工具（23 个）
 
@@ -194,6 +174,6 @@ design(产品) → kit(前端) → ui(样式) → bd(后端) → test(测试)
                               消费上游契约 → 生成用例 → 执行 → 质量评估
 ```
 
-test 是五包中**唯一具备实际执行能力**的包（API/Playwright/JMeter 三种执行器）。
+Test 可以执行 API、Playwright 和 JMeter 测试，按实际运行结果整理报告。
 
 跨项目的 Git 钩子、构建门禁、九维 Review 与通知编排由 **[wl-skills-gate 质量门](/views/ecosystem/gate)** 统一接线——Test 的 `gate` 聚合结果（审计+E2E+冒烟+DI+性能）作为其中"测试"维度的证据源。

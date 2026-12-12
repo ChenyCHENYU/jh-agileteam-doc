@@ -360,7 +360,7 @@ jsapi_ticket={ticket}&noncestr={nonceStr}&timestamp={timeStamp}&url={url}
 ### 签名明文示例
 
 ```
-jsapi_ticket=abcdef123456&noncestr=Wm3WZYTPz0wzccnW&timestamp=1717123456&url=https://ytiop-uat.walsin.com.cn/mbase/
+jsapi_ticket=abcdef123456&noncestr=Wm3WZYTPz0wzccnW&timestamp=1717123456&url=https://mobile-uat.example.com/mbase/
 ```
 
 ## 4. 需要的配置项
@@ -457,7 +457,7 @@ ngrok 内网穿透     ❌  同上，签名域名不匹配
 dingtalk-h5-remote-debug  ✅  调已部署的 UAT/SIT，签名域名完全一致
 ```
 
-> **根本原因**：钉钉 JSAPI 签名绑定注册域名（如 `ytiop-uat.walsin.com.cn`），换任何其他 URL（localhost、ngrok）都无法通过签名校验。
+> **根本原因**：钉钉 JSAPI 签名绑定注册域名（如 `mobile-uat.example.com`），换任何其他 URL（localhost、ngrok）都无法通过签名校验。
 
 ## 2. 工作原理
 

@@ -15,7 +15,7 @@ description: "移动端有两个项目："
 
 `Robot_H5` 采用 **Apple HIG Liquid Glass** 设计语言，遵循 Linear 现代工具美学。项目内置权限体系、主题系统、原生桥接能力，可同时运行于移动浏览器、钉钉/微信 WebView、原生 App 内嵌等多端场景。
 
-`v1.7.0+` 默认采用 ES2018 / Chrome 61 CSS 构建目标、无 `@layer` 样式产物和媒体查询尺寸适配；`v1.7.1+` 统一使用 `@robot-h5/core` 完成 wl-mbase 严格宿主识别、可信来源校验与 App SDK 按需加载，并内置各宿主单头部、动态标题及 App/PDA 双向返回导航；`v1.8.0+` 闭环 wl-mbase **公司上下文**——入口优先完成服务端公司切换再加载用户/菜单/权限（`server/explicit` 双模式、按公司隔离的业务缓存键、公司上下文失败诊断页），integrated 请求统一 Bearer Token 并兼容平台 `2000/4001` 状态码；`@robot-h5/core` 同步升级 `^1.2.0`（新增水印服务端契约 `watermarkPolicy` / `buildWatermarkFormData`，拍照/相册/既有图片共用，`failureMode: 'throw'` 防止必须水印场景静默上传原图）。模板仓库已是 v1.8.0；脚手架当前固定 `v1.7.1`，升级 pin 后新项目自动获得上述约束。
+`v1.7.0+` 默认采用 ES2018 / Chrome 61 CSS 构建目标、无 `@layer` 样式产物和媒体查询尺寸适配；`v1.7.1+` 统一使用 `@robot-h5/core` 完成 wl-mbase 严格宿主识别、可信来源校验与 App SDK 按需加载，并内置各宿主单头部、动态标题及 App/PDA 双向返回导航；`v1.8.0+` 闭环 wl-mbase **公司上下文**——入口优先完成服务端公司切换再加载用户/菜单/权限（`server/explicit` 双模式、按公司隔离的业务缓存键、公司上下文失败诊断页），integrated 请求统一 Bearer Token 并兼容平台 `2000/4001` 状态码；`@robot-h5/core` 同步升级 `^1.2.0`（新增水印服务端契约 `watermarkPolicy` / `buildWatermarkFormData`，拍照/相册/既有图片共用，`failureMode: 'throw'` 防止必须水印场景静默上传原图）。脚手架按[模板版本策略](/scaffold/upgrade)选择正式标签。接手项目可用 `jh4j info .` 核对生成来源。
 
 ::: tip 项目仓库
 `Robot_H5` — 与 PC 端共用后端网关，前端独立部署。支持 **standalone（独立运行）** 和 **integrated（mbase 子应用）** 双模式。
@@ -70,8 +70,8 @@ description: "移动端有两个项目："
 
 | 工具 | 版本 | 用途 |
 |---|---|---|
-| pnpm | >=10.0.0 | 包管理器（preinstall 强制锁定） |
-| Node.js | >=20.0.0 | 运行时 |
+| pnpm | `11.8.0` | 按模板 `packageManager` 选择 |
+| Node.js | `^22.13.0 \|\| ^24.0.0` | 推荐使用 24.x |
 | ESLint 10 | 10.2.0 | Flat Config 代码检查 |
 | vue-tsc | ^3.0.7 | Vue TS 类型检查（构建前强制执行） |
 | Husky 9 + lint-staged | 9.1.7 / 16.4.0 | Git Hooks + 暂存区 lint |
@@ -93,7 +93,7 @@ description: "移动端有两个项目："
 
 ## 五大模块
 
-底部 TabBar 提供 **5 大功能模块**，覆盖开发全流程：
+本地 `demo` 预设在底部展示五个模块。独立应用与基座子应用分别按自己的预设选择入口。
 
 | Tab | 模块 | 说明 |
 |-----|------|------|
@@ -153,41 +153,27 @@ description: "移动端有两个项目："
 
 ## 环境配置
 
-| 环境 | 文件 | Mock | 模式 | 用途 |
-|---|---|---|---|---|
-| 开发 | `.env.development` | 开启 | standalone | 本地开发调试（Mock 数据） |
-| SIT 测试 | `.env.test` | 关闭 | standalone | 对接测试环境后端 |
-| UAT 预发布 | `.env.uat` | 关闭 | standalone | 预发布验证 |
-| 生产 | `.env.production` | 关闭 | standalone | 正式上线 |
-| 集成模式 | `.env.integrated` | 关闭 | integrated | 作为 mbase 子应用构建 |
-| 演示 | `.env.vercel` | 开启 | standalone | Vercel 静态演示站 |
+`build/app-profiles.json` 管首页、Tab 和模块。`build/environments.json` 管 API、部署路径和可信宿主来源。先选运行方式，再核对目标环境。
+
+| 场景 | 本地命令 | 验证内容 |
+| --- | --- | --- |
+| 模板演示 | `pnpm dev` | `demo` 预设，内置 Mock 和示例页面 |
+| 独立应用 | `ROBOT_H5_PROFILE=standalone pnpm dev`（Bash） | 本地登录、真实接口、服务端菜单 |
+| 基座子应用 | `pnpm dev:integrated` | 使用 SIT 配置，在门户核对会话、公司上下文和返回 |
 
 ### 双模式运行机制
 
-项目支持两种运行模式，通过 `VITE_APP_MODE` 环境变量切换：
+两个正式预设都可以部署到不同环境。模板企业环境默认用 `integrated`，接手已有工程先核对本分支配置。
 
-| 维度 | standalone（默认） | integrated |
-|---|---|---|
-| 登录 | 独立登录页 | 从 mbase 获取 Token |
-| 部署路径 | `/robot-h5/` | `/mbase/robot-h5/` |
-| 网关 | 自有后端网关 | 共用 mbase 网关 |
-| 权限 | 完整权限体系 | 权限由 mbase 统一管控 |
-
----
+| 维度 | `standalone` | `integrated` |
+| --- | --- | --- |
+| 认证 | 应用登录页 | 由宿主交接会话 |
+| 首页 | 默认仪表盘 | 默认客户档案，按实际业务指定 |
+| 导航 | 应用提供 Tab 和导航 | 宿主提供标题与返回，默认无 Tab |
 
 ## 服务架构
 
-```
-┌─────────────┐     /api/*      ┌──────────────────────┐
-│  Robot H5   │ ──────────────► │  后端网关             │ ──► 各微服务
-│  (前端 SPA) │                 │  172.28.99.172:9000   │
-└─────────────┘                 └──────────────────────┘
-```
-
-- **单一网关**：前端只对接一个后端地址，复用 PC 端已有微服务
-- **Token 统一**：登录获取，MAxios 拦截器自动携带，401 自动跳转登录
-- **权限同步**：PC 端管理系统创建应用 `robot-h5` 并绑定菜单权限，H5 端动态获取
-- **HTTP 重试**：自动重试 2 次（间隔 1s），GET 请求加时间戳防缓存
+浏览器按环境配置将请求发到目标网关。演示模式的 `/api` 请求由 Mock 处理。联调时在 Network 核对接口前缀、应用标识和返回状态。临时网络故障可对 GET、HEAD 请求重试，写请求先确认服务端处理结果。
 
 ---
 
@@ -195,17 +181,9 @@ description: "移动端有两个项目："
 
 ### 架构流程
 
-```
-打开 H5
-  ↓
-无 Token → 登录页 → 获取 Token
-  ↓
-GetUserInfo + loadPermissions(appId='robot-h5')
-  ↓
-解析菜单树 → allowedPaths + buttonPermissions + tabBarMenus
-  ↓
-路由守卫校验 → TabBar 动态渲染
-```
+1. 独立应用完成登录，基座子应用先完成会话与公司上下文交接。
+2. 根据应用标识获取菜单和按钮权限，检查 `meta.permissionPath` 与服务端菜单路径一致。
+3. 路由守卫检查页面访问权限。新增、编辑等操作同时核对按钮权限和服务端授权。
 
 ### 菜单类型
 
@@ -220,7 +198,7 @@ GetUserInfo + loadPermissions(appId='robot-h5')
 - **路由级**：路由守卫 `isRouteAllowed(path)` 校验访问权限
 - **按钮级**：`v-permission="'order:add'"` 指令 或 `usePermission().hasPermission()` Hook
 - **TabBar 动态渲染**：优先使用权限接口返回的菜单，兜底使用本地路由定义
-- **降级策略**：权限数据为空时默认放行（Mock / 未对接场景不白屏）
+- **权限异常**：正式预设必须取得所需权限。请求失败时重新校验，空权限兜底仅限演示场景。
 
 ---
 
@@ -281,31 +259,23 @@ common.scss         ← 全局基础样式与设计令牌
 
 ## 快速开始
 
+新建项目从[脚手架创建入口](/scaffold/create)选择 H5，在生成目录中核对版本与锁文件。
+
 ```bash
-# 环境要求
-node >= 20.0.0
-pnpm >= 10.0.0
-
-# 安装依赖
-pnpm install
-
-# 本地开发（Mock 模式）
+pnpm install --frozen-lockfile
 pnpm dev
-
-# 集成模式调试
-pnpm dev:integrated
-
-# 类型检查
-pnpm type-check
-
-# 构建各环境
-pnpm build:test       # SIT
-pnpm build:uat        # UAT
-pnpm build:prod       # 生产
-pnpm build:integrated # mbase 子应用
 ```
 
-**默认账号**：`admin` / `123456`
+本地演示按登录页提示操作。改完后运行 `pnpm type-check` 和 `pnpm template:validate`。涉及平台层或构建配置时加跑 `pnpm test:compat`。
+
+按发布分支选择目标环境，再按交付方式选择一个构建命令。
+
+| 交付方式 | 执行命令 |
+| --- | --- |
+| 独立 H5 | `pnpm build:h5 --profile standalone` |
+| 基座子应用 | `pnpm build:h5 --profile integrated` |
+
+两种构建共用 `dist/`。连续构建时先保存第一份产物，部署前核对 `dist/env.json` 中的 `build.environment`、`runtime.profile` 和 `runtime.publicPath`。
 
 ---
 

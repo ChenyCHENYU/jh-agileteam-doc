@@ -10,35 +10,17 @@ description: "契约驱动协作：以 wl-api-contract 为中心，前后端并�
 
 ## 协作模型
 
-```text
-                      ┌─────────────────┐
-                      │  wl-api-contract │  ← 前后端共享的机器契约
-                      │  （JSON 格式）    │
-                      └────────┬────────┘
-                               │
-               ┌───────────────┼───────────────┐
-               ▼                               ▼
-     ┌─────────────────┐             ┌─────────────────┐
-     │  前端 kit v2.21.0│             │  后端 bd v0.26.0 │
-     │  page-spec       │             │  wl-contract.json│
-     │  api.md          │             │  codegen 三段式   │
-     │  page-codegen    │             │  validate/review │
-     └────────┬────────┘             └────────┬────────┘
-              │                               │
-              └───────────────┬───────────────┘
-                              ▼
-                    ┌─────────────────┐
-                    │  test v0.34.1    │
-                    │  消费双方契约     │
-                    │  → 用例矩阵      │
-                    │  → 深度执行      │
-                    │  → gate 上线判定 │
-                    └─────────────────┘
-```
+| 参与方 | 交接材料 | 先核对 |
+| --- | --- | --- |
+| 前端 Kit | `page-spec.json`、`api.md` 和页面用到的接口契约 | 字段、操作、分页及权限对应到真实交互。 |
+| 后端 BD | `wl-contract.json`、OpenAPI 和权限清单 | 请求方法、路径、数据类型、业务成功码与实际服务一致。 |
+| 测试 Test | 本次契约、页面规格和验收条件 | 对变更字段补用例，记录本轮实际执行结果。 |
 
 前后端链路的 Skill 流水线细节见权威页：[前端 Skill 流水线](/frontend/pc/skills/skill-pipeline) · [后端契约流水线](/backend/skills/skill-pipeline)。
 
 ## 契约对齐六项约定
+
+下表以标准 CRUD 接口为例。已有服务按双方确认的契约核对方法、路径、状态码和并发控制方式。
 
 | 对齐项 | 约定 |
 |--------|------|
@@ -52,8 +34,8 @@ description: "契约驱动协作：以 wl-api-contract 为中心，前后端并�
 ## 权限码与契约比对
 
 ```bash
-# 后端导出权限码给前端（kit menu/permission-sync 直接消费）
-wl-skills-bd export-permissions --output docs/SYS_PERMISSION_INFO.md
+# 在后端项目预览权限码导出，核对目标文件和计划哈希
+wl-skills-bd permissions export wl-contract.json --output reports/SYS_PERMISSION_INFO.md --json
 
 # 契约比对（strict 模式阻断不一致）
 wl-skills-bd contract diff wl-contract.json \
@@ -63,6 +45,8 @@ wl-skills-bd contract diff wl-contract.json \
 wl-skills-test diff --old contract.old.json --new wl-contract.json
 ```
 
+确认目标文件和内容后，使用同一条导出命令追加 `--plan-hash` 和本次返回的哈希值、`--confirm`，再将批准的权限片段合入前端权限清单。若契约变更，重新预览。
+
 ## 冲突处理
 
 | 场景 | 处理 |
@@ -70,7 +54,7 @@ wl-skills-test diff --old contract.old.json --new wl-contract.json
 | 前端先出 page-spec，后端后出 contract | 后端 codegen 时 `contract diff --strict` 对齐 |
 | 后端先出 contract，前端后出 page-spec | 前端 api-contract 从 contract 推导 |
 | 接口字段变更 | 先改 contract → `diff` 发现差异 → 双方各自 codegen 更新 |
-| 权限码不一致 | `export-permissions` + `contract compare --strict` 阻断 |
+| 权限码不一致 | 核对 `permissions export` 预览，按实际权限清单执行 `contract diff --permissions` 比对 |
 
 ## 相关链接
 

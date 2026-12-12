@@ -22,16 +22,17 @@ description: "后端概览与技术选型：jh4j-cloud 微服务体系、wl-skil
 
 ## 版块导航
 
-- [快速上手](./quick-start) — 30 分钟跑通契约生成最小闭环
-- [架构设计](./architecture) — 微服务拆分模型、服务接入三类注册、扩展点机制（以 wl-produce 为实例）
+- [快速上手](./quick-start) — 准备环境、确认接入、验证契约与构建
+- [架构设计](./architecture) — 微服务拆分模型、服务接入三类注册、扩展点机制（以脱敏生产域为例）
 - [MES 集成实战](./integration-mes) — QMS / L2 / MPS 三路对接协议与治理
 - [开发规范](./standards) — Java 编码规约基线（机器可判定部分已固化为 B 规则）
 - [Skills 集合](./skills/) — 13 个 Skill / 18 个 MCP / 30 条规范（B1~B32）全景与使用指南
 
+新项目先[预览接入计划](./quick-start#一、环境准备)，按需确认写入。已接入的工程先查看目标模块的安装与工具链状态。
+
 ```bash
-# 安装后端 Skills（Node.js >= 22；v0.30 起默认预览，确认写入需 --plan-hash <hash> --confirm）
-npx @agile-team/wl-skills-bd init
-npx @agile-team/wl-skills-bd doctor
+npx @agile-team/wl-skills-bd check --json
+npx @agile-team/wl-skills-bd doctor --json
 ```
 
 ---
@@ -51,7 +52,7 @@ npx @agile-team/wl-skills-bd doctor
 | 返回包装 | ApiResult | — | `code=2000`，`{code, message, data}` |
 | 权限 | Spring Security | — | `@PreAuthorize("@pms.hasPermission(x)")` |
 | 工具库 | Hutool / Commons / Lombok | — | 5.x / FastJSON 2.0 |
-| 构建 | Maven | — | `mvn verify -Pwl-quality` |
+| 构建 | Maven | — | 按父 POM 已接入的 Profile 执行验证 |
 
 ---
 

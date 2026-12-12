@@ -1,4 +1,8 @@
-# 华新移动端门户子应用接入
+---
+outline: 2
+---
+
+# 移动端门户子应用接入
 
 > 📦 来源：`wl-mbase` 仓库 `docs/集成文档.md`——本页以仓库为单一事实源，基座发版后同步刷新。
 
@@ -64,6 +68,7 @@
 <a id="四h5-子应用侧改造清单"></a>
 <a id="41-必须改否则免登不生效"></a>
 <a id="①-移动端入口路径统一部署在-mbase缩写-路径下"></a>
+<a id="_1-移动端入口路径统一部署在-mbase缩写-路径下"></a>
 
 ### 配置构建、路由和部署路径
 
@@ -134,7 +139,7 @@ async function initializePortalSession() {
 # add_header X-Frame-Options SAMEORIGIN;
 
 # 改用 CSP 限制来源（推荐）
-add_header Content-Security-Policy "frame-ancestors 'self' https://ytiop-sit.walsin.com.cn";
+add_header Content-Security-Policy "frame-ancestors 'self' https://mobile-sit.example.com";
 ```
 
 ### 登录态与公司隔离
@@ -153,6 +158,7 @@ add_header Content-Security-Policy "frame-ancestors 'self' https://ytiop-sit.wal
 公司级页面在加载业务数据前读取入口的 `companyId`。缺少公司参数时，请用户从门户重新进入。若工作台也缺少公司，让平台检查当前账号的 `userOrganizeInfo`，可按 `GET /hrms/user/getCurUser`、`GET /hrms/user/getById?id=<用户ID>` 的顺序定位，详见[接口清单](#integration-apis)。
 
 <a id="92-子应用-url-参数"></a>
+<a id="_92-子应用-url-参数"></a>
 
 #### 子应用 URL 参数
 
@@ -179,6 +185,7 @@ await request('/api/current-user/permissions', {
 ```
 
 <a id="94-数据刷新与存量接口兼容"></a>
+<a id="_94-数据刷新与存量接口兼容"></a>
 
 #### 数据刷新与存量接口兼容
 
@@ -228,10 +235,12 @@ Robot_H5 模板已经内置上述闭环：默认 `server` 模式兼容平台存�
 
 <a id="4.2-可选接入体验更好"></a>
 <a id="42-可选接入体验更好"></a>
+<a id="_42-可选接入体验更好"></a>
 
 ### 标题与返回接入
 
 <a id="⑤-h5--钉钉页面标题同步给门户"></a>
+<a id="_5-h5-钉钉页面标题同步给门户"></a>
 
 #### H5 / 钉钉页面标题同步给门户
 
@@ -240,7 +249,7 @@ Robot_H5 模板已经内置上述闭环：默认 `server` 模式兼容平台存�
 > `meta.mbaseRoot: true`，不要再次复制适配器。旧项目或其他技术栈按下方协议接入。
 
 ```ts
-// 各环境显式配置，例如：https://ytiop-sit.walsin.com.cn
+// 各环境显式配置，例如：https://mobile-sit.example.com
 const MBASE_ORIGIN = new URL(import.meta.env.VITE_MBASE_ORIGIN).origin
 
 router.afterEach(to => {
@@ -698,7 +707,7 @@ async function bootstrap(requestedRoute?: string) {
 
 泛微发送方在 `showUrl` 提供 `/sp/workflow/flowpage/view/<流程页面ID>`，也可使用已有 `/weaver` 前缀的路径或当前环境的完整 HTTPS 地址。基座点击后向 OAMS 申请一次性凭证，再打开同环境的 `/weaver/papi/open/singleSignon`。
 
-以 SIT 的 `showUrl=/sp/workflow/flowpage/view/1336417063274995718` 为例，免登入口域名为 `https://ytiop-sit.walsin.com.cn`，参数为 `singleToken`、`oauthType=singlesign` 和 `redirect_uri`。目标参数解码后应为 `/weaver/sp/workflow/flowpage/view/1336417063274995718`。基座对参数值做一层编码，保留业务路径的查询串和锚点。凭证由点击时的 OAMS 接口返回，发送方只维护业务路径。
+以 SIT 的 `showUrl=/sp/workflow/flowpage/view/1336417063274995718` 为例，免登入口域名为 `https://mobile-sit.example.com`，参数为 `singleToken`、`oauthType=singlesign` 和 `redirect_uri`。目标参数解码后应为 `/weaver/sp/workflow/flowpage/view/1336417063274995718`。基座对参数值做一层编码，保留业务路径的查询串和锚点。凭证由点击时的 OAMS 接口返回，发送方只维护业务路径。
 
 浏览器和钉钉用「泛微流程」覆盖层展示，门户 App 打开独立原生页面。关闭后回到原消息列表，保留当前筛选和搜索条件，并刷新列表。从顶部轻提醒进入且没有列表页面时，关闭后进入该消息对应的页签。内嵌加载失败时，可重试或用浏览器打开。微信小程序提示改用钉钉或门户 App。
 
@@ -777,8 +786,8 @@ messageServiceUtil.send(new OaMessageBuilder()
 把生成的链接填入钉钉卡片的点击地址字段，例如 `link` 消息的 `msg.link.messageUrl`。以下是两个可用于联调的 SIT 中转示例，分别打开「通用业务 → 未读」和环保任务页面。
 
 ```text
-https://ytiop-sit.walsin.com.cn/mbase/relay.html?target=message&resourceType=1&messageType=1
-https://ytiop-sit.walsin.com.cn/mbase/relay.html?redirect_url=https%3A%2F%2Fytiop-sit.walsin.com.cn%2Fmbase%2Fhb%2Fep%2Fhazard%2Frectification&resourceType=1&messageType=2
+https://mobile-sit.example.com/mbase/relay.html?target=message&resourceType=1&messageType=1
+https://mobile-sit.example.com/mbase/relay.html?redirect_url=https%3A%2F%2Fmobile-sit.example.com%2Fmbase%2Fhb%2Fep%2Fhazard%2Frectification&resourceType=1&messageType=2
 ```
 
 中转页的 `redirect_url` 编码的是业务完整地址。`resourceType`、`messageType`、可选的 `messageStatus` 放在中转页查询参数里。如果渠道还需要包钉钉 `openapp`，它的 `redirect_url` 再编码整个中转链接。分类使用部署字典 `strKey`，流程领域使用 `businessType`。审批实参、完整外层链接及编码检查见[钉钉消息案例](./message-center#message-dingtalk-entry)。
@@ -958,7 +967,7 @@ window.parent.postMessage(
 > SDK 加载路径分两种情况：
 >
 > - **生产部署（与基座同源）**：直接用同源绝对路径 `/mbase/sdk/portal-media.js`，无需额外配置。
-> - **子应用独立本地开发**：把 `/mbase/sdk/` 代理到对应环境的基座，或临时使用该环境的完整 HTTPS 地址，例如 `https://ytiop-sit.walsin.com.cn/mbase/sdk/portal-media.js`。
+> - **子应用独立本地开发**：把 `/mbase/sdk/` 代理到对应环境的基座，或临时使用该环境的完整 HTTPS 地址，例如 `https://mobile-sit.example.com/mbase/sdk/portal-media.js`。
 
 <a id="媒体最小调用"></a>
 
@@ -1691,7 +1700,7 @@ App 续传相关能力：
 | 浏览器 CORS/预检失败                     | 服务端是否允许 `PUT`、鉴权头、`Content-Range`、`X-Upload-*`、`Idempotency-Key`        |
 | 404                                      | 服务端会话 TTL 是否过短、幂等重建是否按 `clientRequestId` 返回同一业务结果            |
 | 持续 409                                 | 比较客户端 `X-Upload-Offset` 与查询接口 `uploadedBytes`；检查并发写入和服务端偏移计算 |
-| App 返回 `capability_denied`             | 子应用是否注册了续传能力白名单、`appId` 和当前 WebView URL 是否匹配                   |
+| App 返回 `capability_denied`             | 核对子应用是否在当前环境启用并支持 App，检查 `appId`、WebView 地址和能力名            |
 | App 返回 `invalid_url`                   | `endpoint` 是否与注册子应用同源；不要直接换成未经审核的文件域名                       |
 | `completed` 但业务表单没有附件           | 是否漏存 `job.result`，以及完成接口返回字段是否符合业务附件契约                       |
 
@@ -1707,7 +1716,7 @@ App 续传相关能力：
 
 ### 钉钉能力桥概述
 
-子应用运行在 iframe 内，受安全策略限制无法直调钉钉 JSAPI。由基座统一调用 JSAPI，通过 `postMessage` 桥接回传结果。
+子应用运行在 iframe 内，由基座统一调用钉钉 JSAPI，通过 `postMessage` 回传结果。App/PDA 中，当前环境已启用的注册子应用接入 Core 或 v1 桥接协议后，可以调用基座提供的原生能力。调用时核对应用标识、WebView 地址与能力名称。[App 子应用接入](./app-integration#二、子应用接入-开发者必读)
 
 ### 底层协议：直接调用钉钉能力桥（仅存量兼容/排查）
 
@@ -1825,7 +1834,7 @@ class MBaseBridgeError extends Error {
   }
 }
 
-// 各环境显式配置基座 origin，例如：https://ytiop-sit.walsin.com.cn
+// 各环境显式配置基座 origin，例如：https://mobile-sit.example.com
 const MBASE_ORIGIN = new URL(import.meta.env.VITE_MBASE_ORIGIN).origin
 
 /** 调用基座钉钉能力 */
@@ -1939,19 +1948,19 @@ const result = await callBridge<{
 
 接入要求：
 
-- 申请应用入口时一并开通 `signature`。调用返回 `capability_denied` 时核对应用 ID 和能力授权。
+- 已注册且在当前环境启用的 App 子应用可直接调用。收到 `capability_denied` 时核对应用 ID、WebView 地址和能力名称。
 - 签名图为透明背景 PNG，建议后端按附件保存并与业务单据关联。
 - 同一时刻只允许一个签名请求，重复发起返回错误；签名板 5 分钟无操作自动取消。
 - H5/微信小程序端不提供该能力，子应用应降级为自有签名组件或提示到 App 内操作。
 
 ### 附件预览 / 下载 / NFC / 录音（App 专用）
 
-以下四个能力同样走 `callBridge`，均需在应用 `capabilities` 白名单中声明后调用：
+已注册的 App 子应用可通过 `callBridge` 调用以下能力。NFC 和录音还取决于设备支持、原生包配置与系统权限。
 
 ```ts
 // 附件预览：基座下载后用系统文档查看器打开（PDF/Office/图片）
 await callBridge('filePreview', {
-  url: 'https://ytiop-prd.walsin.com.cn/prd-api/file/xxx.pdf',
+  url: 'https://mobile-prd.example.com/prd-api/file/xxx.pdf',
   fileName: '检测报告.pdf',
 })
 
@@ -2113,6 +2122,7 @@ window.parent.postMessage(
 需要识别微信访客时，向门户维护方提供应用 ID、使用场景和验收账号，请其对该应用开启 `needWechatOpenid`。联调时从目标小程序进入，检查业务页能否读取 `openid`。
 
 <a id="84-后端接口说明已上线"></a>
+<a id="_84-后端接口说明已上线"></a>
 
 #### openid 查询接口（联调核对）
 
@@ -2209,15 +2219,16 @@ await api.submitVisitorRegister({
 ### 多环境配置
 
 <a id="101-线上环境"></a>
+<a id="_101-线上环境"></a>
 
 #### 线上环境
 
 | 环境 | 域名                      | API 前缀   |
 | ---- | ------------------------- | ---------- |
-| SIT  | `ytiop-sit.walsin.com.cn` | `/sit-api` |
-| UAT  | `ytiop-uat.walsin.com.cn` | `/uat-api` |
-| PRE  | `ytiop-pre.walsin.com.cn` | `/pre-api` |
-| PRD  | `ytiop-prd.walsin.com.cn` | `/prd-api` |
+| SIT  | `mobile-sit.example.com` | `/sit-api` |
+| UAT  | `mobile-uat.example.com` | `/uat-api` |
+| PRE  | `mobile-pre.example.com` | `/pre-api` |
+| PRD  | `mobile-prd.example.com` | `/prd-api` |
 
 <a id="102-环境切换"></a>
 
@@ -2313,6 +2324,7 @@ Vue CLI 项目使用：
 CI 不增加环境参数，也不需要额外校验步骤。适配器会拒绝非标准分支，先执行 `build:project`，成功后再生成并校验 `env.json`；项目构建失败时不会伪造环境身份证。
 
 <a id="1033-第二步在业务初始化前获取基座环境"></a>
+<a id="_1033-第二步在业务初始化前获取基座环境"></a>
 
 ##### 第二步：在业务初始化前获取基座环境
 
@@ -2382,6 +2394,7 @@ iframe 下 SDK 使用 `document.referrer` 得到精确父来源，并同时校�
 子应用部署到 SIT 后，提供 `appId` 和测试地址，请门户维护方在该环境开启托管。通过门户进入时，应用 ID、当前页面路径和注册记录应一致。出现 `environment_not_enabled` 时先核对环境和应用授权。
 
 <a id="1035-验收与审计"></a>
+<a id="_1035-验收与审计"></a>
 
 ##### 验收与审计
 
@@ -2399,6 +2412,7 @@ iframe 下 SDK 使用 `document.referrer` 得到精确父来源，并同时校�
 本地 Vite 可代理子应用接口和所需的 `/mbase/sdk/`。代理目标向对应测试环境维护人员确认。免登、钉钉卡片和 App/PDA 返回用注册后的测试地址联调。
 
 <a id="105-nginx-配置示例"></a>
+<a id="_105-nginx-配置示例"></a>
 
 #### 子应用 History 路由回退
 
@@ -2492,6 +2506,7 @@ HTTP 路径按目标环境的[网关前缀](#101-线上环境)使用。身份、
 | 单条或批量标读                   | `POST /oams/oaMessage/readBatch`                         | 请求体为消息 ID 数组，如 `["123"]`                                                                                                                                                                                    |
 | 一键已读                         | `PUT /oams/oaMessage/allRead`                            | 选中分类时传 `?resourceType=<分类编码>`，全部省略；请求体 `{}`                                                                                                                                                        |
 | 置顶与取消置顶                   | `PUT /oams/oaMessage/star`、`PUT /oams/oaMessage/unStar` | 查询参数 `id` 为消息 ID，请求体 `{}`。列表以平台返回的 `star` 为准                                                                                                                                                    |
+| 泛微流程免登                     | `POST /oams/fanweiOa/token`                              | 请求体 `{}`，读取成功响应 `data` 中的一次性凭证，仅用于当前环境的泛微免登入口，排查时隐藏 `singleToken`                                                                                                               |
 
 `searchPc=false` 只在 `listMy` 上发送，平台据此过滤 PC 端消息。解释列表和角标差异时，应对照各自实际请求及平台响应。
 

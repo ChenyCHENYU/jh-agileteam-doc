@@ -1,4 +1,5 @@
 ---
+search: false
 description: 本页已合并至平台规范第 08 条（Git 分支 & 提交规范），请前往新位置查看。
 head:
   - - meta

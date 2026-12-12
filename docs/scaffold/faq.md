@@ -7,20 +7,20 @@ description: "先检查 GitHub、Gitee 或自定义模板源是否可访问，�
 ## 模板拉取失败
 
 ```bash
-jh4j doctor
-jh4j create jh4j-ui-orders --no-cache
+jh4j doctor --json
+jh4j cache list --json
 ```
 
-先检查 GitHub、Gitee 或自定义模板源是否可访问，再检查本地 Git 代理和凭据配置。`--no-cache` 可强制刷新本地缓存，排除缓存陈旧问题。
+先看本机运行时与未检查项。需要联网确认时执行 `jh4j doctor --template web.jh4j-mf-remote --network`，该操作可能更新模板缓存。主源无法确认版本时，按提示检查代理、凭据和可用缓存，使用 `--offline --dry-run` 预览本机已有版本。
 
 ---
 
 ## 手动安装依赖
 
-项目生成完成后，确认 `.npmrc` 和内部 Registry 网络，再手动执行：
+项目生成后，先核对 `.npmrc`、包源连通性和 `pnpm-lock.yaml`。已有锁文件执行下方命令。新工程首次生成且确实没有锁文件时，执行 `pnpm install` 并审阅生成的锁文件。
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 ```
 
 ::: warning 企业定制包
@@ -42,8 +42,8 @@ jh4j create jh4j-ui-orders --yes --skip-git
 ```bash
 jh4j create jh4j-ui-orders \
   --source ./jh4j-ui-template \
-  --ref main \
-  --no-cache
+  --template web.jh4j-mf-remote \
+  --yes --dry-run
 ```
 
 指定 `--source` 后该来源作为强制来源，不再自动尝试 Catalog 中的备用源。
@@ -56,7 +56,7 @@ jh4j create jh4j-ui-orders \
 jh4j create jh4j-ui-orders --yes --no-standards
 ```
 
-会移除 `@robot-admin/git-standards` 对应的配置、开发依赖和模板 lockfile；随后 `pnpm install` 会按精简后的 `package.json` 生成新的 lockfile。
+仅在团队决定对新工程关闭该可选能力时使用。PC 模板会精简提交工具和相关开发依赖，删除旧锁文件后需重建。Robot H5 在初始化 Git 前关闭提交工具启用配置，保留检查、依赖与锁文件。接手已有仓库按项目现有 Hooks 和规范执行。
 
 ---
 
@@ -90,38 +90,27 @@ jh4j create jh4j-ui-orders \
 
 ## doctor 报 pnpm 版本不满足
 
-doctor 要求 pnpm >= 11.8.0。升级方式：
-
-```bash
-corepack enable
-corepack prepare pnpm@latest --activate
-```
-
-或 
-pm i -g pnpm@latest。项目内 preinstall 只允许 pnpm，用 npm/yarn 安装会被直接拒绝。
+新模板指定 `pnpm@11.8.0`。先核对当前目录中的 `packageManager`、终端 `pnpm --version` 以及 `node --version`。按项目的版本管理方式切换到匹配版本，存量仓库以分支声明为准。
 
 ---
 
-## Node 版本不满足（22.12+ / 24.x）
+## Node 版本不满足 {#node-版本不满足-22-12-24-x}
 
-CLI 与 PC 模板 engines 都要求 Node ^22.12.0 || ^24.0.0。用 nvm-windows / fnm / volta 切换：
+CLI 和两套新模板允许 Node.js 22.13 起的 22.x 或 24.x，推荐 24。已安装 nvm 且本机已有 24 时可在本终端切换。
 
 ```bash
-nvm install 22.12.0
-nvm use 22.12.0
+nvm use 24
+node --version
+pnpm --version
 ```
-
-注意 22.x 的早期小版本（< 22.12）不满足范围，doctor 会如实报红。
 
 ---
 
 ## 企业 Registry 报 401 / 私有包 404
 
-PC 模板包含 element-plus 企业定制版本等**非 scope 依赖**，默认 Registry 必须能提供这些包：
-
-1. 项目 .npmrc 已指向内部 Registry，确认该文件未被忽略提交；
-2. @jhlc scope 与非 scope 依赖**都要**能从该源获取；
-3. 401 通常是凭据过期：重新 pnpm login 或更新 .npmrc 的 authToken。
+1. 在工程目录核对默认源与 `@jhlc:registry`，检查网络与企业证书。
+2. 401 / 403 先核对账号和访问授权，私有凭据通过团队提供的用户配置或 CI 密钥注入。
+3. 404 检查依赖的准确版本与包源。PC 定制的 `element-plus` 从默认源解析，单独设置 `@jhlc` 还需要核对默认源。
 
 ---
 
@@ -133,16 +122,16 @@ PC 模板包含 element-plus 企业定制版本等**非 scope 依赖**，默认 
 
 ## --force 覆盖目录，旧项目还能找回吗
 
-能。--force 会**先备份旧目录**再生成；模板初始化失败时旧目录保持不变。备份位置在创建输出的结果面板中有提示。
+优先换一个空目录。`--force` 在初始化与校验成功后通过备份和同文件系统重命名替换已有普通目录，遇到故障先保留目标目录和备份，核对内容再恢复。已有仓库无需重新生成。
 
 ---
 
 ## 想试用比 Catalog 更新的模板版本
 
-Catalog 固定了每个模板的默认 ref（如移动端 1.7.1）。模板仓库已发布更新版本时，可用 --ref 覆盖先行试跑：
+CLI 0.7 起，内置 PC 与 H5 模板默认解析最新正式标签。试用指定标签或复现历史版本时，先检查计划中的来源、标签和提交。
 
 ```bash
-jh4j create my-app --category mobile --template mobile.robot-h5 --ref v1.8.0 --yes
+jh4j create h5-demo --template mobile.robot-h5 --ref v1.8.0 --yes --dry-run
 ```
 
-试跑稳定后等 Catalog 跟进；详见[版本说明与升级](./upgrade)。
+详见[版本说明与升级](./upgrade)。

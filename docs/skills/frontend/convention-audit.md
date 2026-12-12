@@ -1,4 +1,5 @@
 ---
+search: false
 description: 本页已迁移，请前往新位置查看最新内容。
 head:
   - - meta

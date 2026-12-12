@@ -1,7 +1,63 @@
-// ================================================================
-// Premium Home - Linear x Apple Design System
-// Accent: Indigo to Purple to Pink  |  Dark base: #09090b
-// ================================================================
-
 @use "./hero";
 @use "./features";
+
+.project-home {
+  --home-ink: #252635;
+  --home-muted: #56576f;
+  --home-line: #e5e2ee;
+  --home-surface: #fbfafe;
+  --home-panel: #fff;
+  --home-tint: #f7f6fc;
+  --home-accent: #5140bb;
+  --home-accent-hover: #382b90;
+  --home-action: #5541cb;
+  --home-action-hover: #4734b5;
+  --home-brand-ink: #363740;
+  --home-brand-glow: #eee9fb;
+  --home-brand-grid: #7260d90b;
+  --home-brand-gradient: linear-gradient(104deg, #6857f5 5%, #9254ed 59%, #cc459d 100%);
+  --home-badge-border: #d7cef8;
+  --home-badge-fill: #efebfb;
+  --home-featured-glow: #f5f1fd;
+  --home-panel-shadow: 0 1px 2px #25203907, 0 7px 16px -14px #3827573b;
+
+  background: var(--home-surface);
+  color: var(--home-ink);
+}
+
+.dark .project-home {
+  --home-ink: #f3f1fc;
+  --home-muted: #bbb8ce;
+  --home-line: #342e48;
+  --home-surface: #11101a;
+  --home-panel: #181623;
+  --home-tint: #1a1529;
+  --home-accent: #b7a9fc;
+  --home-accent-hover: #d6cbff;
+  --home-action: #664fce;
+  --home-action-hover: #5741bc;
+  --home-brand-ink: #f7f6ff;
+  --home-brand-glow: #2a1d49;
+  --home-brand-grid: #b4a2fe12;
+  --home-brand-gradient: linear-gradient(104deg, #9484ff 5%, #b985ff 59%, #ee83c4 100%);
+  --home-badge-border: #554872;
+  --home-badge-fill: #231c3a;
+  --home-featured-glow: #2a2042;
+  --home-panel-shadow: 0 1px 3px #07060c55, 0 8px 17px -14px #07060cb0;
+}
+
+.home-container {
+  width: min(1152px, calc(100% - 96px));
+  margin-inline: auto;
+}
+
+.project-home :is(a, button):focus-visible {
+  outline: 2px solid var(--home-accent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .home-container {
+    width: calc(100% - 36px);
+  }
+}

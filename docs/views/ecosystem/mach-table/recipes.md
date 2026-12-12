@@ -1,23 +1,26 @@
 ---
 description: "MachTable 高频场景食谱：服务端分页与跨页选择（useMachTableQuery）、单元格/整行编辑与批量保存冲突、树形懒加载、分组聚合、主从明细嵌套子表、XLSX 导入导出、状态持久化…"
+pageClass: mach-doc
+outline: 2
 ---
 
-# 场景示例
+# MachTable 场景示例
 
-<AuthorTag :authors="['CHENY']" />
+遇到跨页选择、批量修改、主从表或 Excel 导出时，找到对应场景，再展开代码。主从联动和远程分页也可以在[RobotAdmin 远程订单协同](./getting-started#demo)体验。
 
-[[toc]]
+## 服务端分页、排序与跨页选择 {#_1-服务端分页、排序与跨页选择}
 
-> 适用于 <NpmVersion pkg="@agile-team/mach-table" fallback="0.38.0" />。以下食谱按使用频率精选；仓库 [docs/recipes](https://github.com/ChenyCHENYU/MachTable/tree/main/docs/recipes) 有 30+ 个完整场景。
+[查看远程订单协同实战](./getting-started#scene-remote-workbench)
 
-## ① 服务端分页、排序与跨页选择
+`useMachTableQuery`（`/workflows` 子入口）管理分页、排序、筛选和跨页选择。接口接收当前请求的参数及取消信号，返回当前页记录和匹配总数。代码中的 `orderApi.page` 请替换为项目里的查询接口。
 
-`useMachTableQuery`（`/workflows` 子入口）把 B 端列表最容易重复出错的部分收拢为一个类型安全控制器：请求分页、服务端排序/过滤、请求取消、乱序响应保护、加载/错误状态和跨页选择。
+::: details 查看实现代码
 
 ```vue
 <script setup lang="ts">
 import { reactive } from "vue";
-import { selectionColumn, type ColDef } from "@agile-team/mach-table-vue";
+import { MachTable, selectionColumn, type ColDef } from "@agile-team/mach-table-vue";
+import "@agile-team/mach-table-vue/styles.css";
 import { useMachTableQuery } from "@agile-team/mach-table-vue/workflows";
 
 interface Order { orderId: string; customer: string; amount: number }
@@ -36,8 +39,7 @@ const table = useMachTableQuery<Order, typeof query>({
       sort: sortModel, filters: filterModel, expression: advancedFilterModel
     }, { signal });
     return { rows: response.records, total: response.total };
-  },
-  onError: (error) => telemetry.captureException(error)
+  }
 });
 
 const { bindings, error, retry } = table;
@@ -46,34 +48,37 @@ const columns: ColDef<Order>[] = [
   selectionColumn(),
   { field: "orderId", headerName: "订单号", pinned: "left" },
   { field: "customer", headerName: "客户", flex: 1 },
-  { field: "amount", headerName: "金额", type: "money" }
+  { field: "amount", headerName: "金额", align: "right", filter: "number" }
 ];
 </script>
 
 <template>
-  <MachTable preset="list" v-bind="bindings" :column-defs="columns">
-    <template #empty>
-      <AppError v-if="error" :error="error" @retry="retry" />
-      <AppEmpty v-else description="暂无订单" />
-    </template>
-  </MachTable>
+  <button v-if="error" type="button" @click="retry()">重新查询</button>
+  <div style="height: 360px">
+    <MachTable v-bind="bindings" :column-defs="columns" row-selection="multiple">
+      <template #empty>暂无订单</template>
+    </MachTable>
+  </div>
 </template>
 ```
 
-要点：
+:::
 
-- 默认 `mode: "auto"`（筛选即时请求）；表单页用 `mode: "manual"` + 显式 `table.reload({ resetPage: true })`；
-- 新查询自动中止旧请求；即使请求库忽略 `AbortSignal`，晚到的旧响应也不会覆盖新数据；
-- `retry()` 重放失败状态；`reset()` 清空表格排序/过滤并回第一页；
-- 百万级"全选当前查询"用 `selectionScope: "query"`：`table.selectAllMatching()` 后 `table.selectionState.value` 是紧凑规则 `{ mode: "allMatching", excludedKeys: [...] }`，直接提交给批量接口，不下载全部 ID。
+**验证跨页选择。** 在第一页勾一笔订单，到第二页再勾一笔，返回第一页应保留原勾选。`table.selectionState.value.selectedKeys` 在 `mode === "explicit"` 时包含两笔订单的 ID。行键需在所有页唯一。
 
-不使用 Vue composable 时，Core 受控服务端分页：
+**全选查询结果。** 改用 `selectionScope: "query"`，调用 `table.selectAllMatching()` 后，`table.selectionState.value` 为 `{ mode: "allMatching", excludedKeys: [...] }`。批量接口要同时接收本次已提交的查询条件、列筛选、快速搜索和选择规则。服务端根据这些条件重建匹配集，再排除用户取消勾选的 ID。此时 `selectedRows` 仅包含当前页的已选记录。
+
+默认自动模式会在翻页、排序或筛选时取数。需要点击查询后才应用表单条件时，参考[分页示例](./getting-started#remote-paging)。`mode: "manual"` 下翻页也需显式调用 `table.reload()`。新请求会取消旧请求，失败时用 `retry()` 重试。
+
+原生 Core 可传入受控的分页状态。
 
 ```ts
 pagination: { mode: "server", page: 3, pageSize: 20, total: 1280 }
 ```
 
-## ② 单元格与整行编辑
+## 单元格与整行编辑 {#_2-单元格与整行编辑}
+
+在销售订单里编辑商品明细，在检测矩阵里看范围复制和撤销的效果。[销售订单协同](./getting-started#scene-sales-orders) · [酸洗检测矩阵](./getting-started#scene-production-matrix)
 
 | 进入编辑 | 配置 |
 | --- | --- |
@@ -82,6 +87,8 @@ pagination: { mode: "server", page: 3, pageSize: 20, total: 1280 }
 | 编程式 | `api.editing.startCell({ rowIndex: 0, colId: "name" })` |
 
 校验返回字符串即拦截（红框 + 不落库 + 不发事件），支持异步服务端规则：
+
+::: details 查看实现代码
 
 ```ts
 const columns = [
@@ -109,6 +116,8 @@ const columns = [
 ];
 ```
 
+:::
+
 整行编辑（`editType: "fullRow"`）暂存整行草稿、全部校验通过后事务式写入，任意字段失败整行保持编辑；跨字段规则用 `rowEditValidator`（可返回 `{ [colId]: message }` 同时标红多个字段）：
 
 ```ts
@@ -121,7 +130,7 @@ rowEditValidator: async ({ values, data }) => {
 }
 ```
 
-## ③ 脏数据、批量保存与版本冲突
+## 脏数据、批量保存与版本冲突 {#_3-脏数据、批量保存与版本冲突}
 
 成功写值自动进入变更跟踪，无需业务层另建 diff：
 
@@ -140,9 +149,11 @@ const result = await api.editing.save(async (changes) => {
 - 乐观锁冲突必须显式选择：`resolveSaveConflict(api, conflict, "acceptServer" | "keepLocal")`；
 - Vue/React 用 `useMachTableEditing(table, { guardBeforeUnload: true })`：模板直接绑定 `edit.dirty/saving/saveError/failedRowIds`，`edit.reveal(rowId, colId)` 定位失败单元格。
 
-## ④ 分组聚合与树形数据
+## 分组聚合与树形数据 {#_4-分组聚合与树形数据}
 
 任意列声明 `rowGroup: true` 即分组（多列 = 多级），`aggFunc` 列自动聚合：
+
+::: details 查看实现代码
 
 ```ts
 createGrid(host, {
@@ -158,7 +169,11 @@ createGrid(host, {
 });
 ```
 
+:::
+
 树形数据：`treeData: true` + 嵌套 `children` 字段；过滤命中子树自动保留祖先链，排序仅同级兄弟间，勾选父行级联子孙（父复选框三态）。懒加载子节点用可取消的 `loadTreeChildren`：
+
+::: details 查看实现代码
 
 ```ts
 createGrid(host, {
@@ -173,9 +188,15 @@ createGrid(host, {
 });
 ```
 
+:::
+
 > `treeData` 与 `rowGroup` / `masterDetail` 不支持同时启用；树形 + 无限滚动不支持。
 
-## ⑤ 主从明细（嵌套子表格）
+## 主从明细（嵌套子表格） {#_5-主从明细-嵌套子表格}
+
+主表与独立明细表的联动，可在 RobotAdmin 中观察。[远程订单协同](./getting-started#scene-remote-workbench) · [生产计划调度](./getting-started#scene-production-plan)
+
+::: details 查看实现代码
 
 ```ts
 import { createGrid } from "@agile-team/mach-table";
@@ -209,13 +230,17 @@ createGrid(host, {
 // Vue 组件作明细：vueDetailRenderer(OrderDetailPanel)（/adapters 入口）
 ```
 
-## ⑥ XLSX 导入导出（可选扩展）
+:::
+
+## XLSX 导入导出（可选扩展） {#_6-xlsx-导入导出-可选扩展}
 
 XLSX 不进 Core、不随适配包下载；只有需要 Excel 的页面安装并动态导入：
 
 ```bash
 pnpm add @agile-team/mach-table-xlsx xlsx
 ```
+
+::: details 查看实现代码
 
 ```ts
 import { createXlsxExtension } from "@agile-team/mach-table-xlsx";
@@ -235,11 +260,15 @@ if (file) {
 }
 ```
 
+:::
+
 - 导出走 `api.io.exportMatrix({ target: "xlsx" })`，保留 number/boolean/Date 类型，默认公式注入防护；
 - 扩展只转换浏览器已加载的数据——服务端分页的全量导出走服务端接口，不要依赖本地桥接；
 - 每次矩阵装载上限 10000 数据行 / 100000 单元格；`columns` 可按矩阵顺序指定目标列。
 
-## ⑦ 列状态与偏好持久化
+## 列状态与偏好持久化 {#_7-列状态与偏好持久化}
+
+::: details 查看实现代码
 
 ```ts
 createGrid(host, {
@@ -256,9 +285,13 @@ const state = api.state.get();       // 版本化 GridState 快照
 api.state.apply(state, { sections: ["columns", "sort"] });
 ```
 
+:::
+
 未提供 `store` 时使用安全的 localStorage；可接后端或 IndexedDB（实现 `GridStateStore`）。
 
-## ⑧ 高级过滤与快速搜索
+## 高级过滤与快速搜索 {#_8-高级过滤与快速搜索}
+
+::: details 查看实现代码
 
 ```ts
 // 跨列快速搜索（工具栏搜索框绑定）
@@ -274,6 +307,8 @@ await api.filtering.setAdvancedModel({
 });
 ```
 
-## 更多食谱
+:::
+
+## 更多示例 {#更多食谱}
 
 仓库 [docs/recipes](https://github.com/ChenyCHENYU/MachTable/tree/main/docs/recipes) 另有：范围选择与填充柄、复制粘贴、列工作台、保存视图（saved views）、schema 驱动列、固定行、无限滚动、随机块数据源、可变行高、撤销重做、导入预览、行外观、水印、企业偏好等 30+ 个完整场景。

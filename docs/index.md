@@ -1,7 +1,8 @@
 ---
-description: "AGILE TEAM 文档站首页：从需求到上线的 AI 工程化体系总览，五包全链路与 14 个 npm 包生态。"
+title: AGILE TEAM
+titleTemplate: false
+description: 金恒研发文档与工程生态总览，涵盖项目架构、开发规范、平台手册、组件工具、测试交付与 AI 协作。
 layout: page
 ---
 
-<!-- 组件已自动导入，无需手动 import -->
 <GlassHome />

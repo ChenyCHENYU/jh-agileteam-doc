@@ -1,42 +1,30 @@
 ---
-description: "设计与代码之后，测试不是'再检查一遍'，而是消费双方契约做真实执行——用例从契约生成、深度断言靠引擎跑、上线判定看数据。"
+description: "从需求、页面规格和接口契约提出可验证的用例，完成测试执行并提交证据。"
 ---
 
 # 测试阶段工作流
 
-> 设计与代码之后，测试不是"再检查一遍"，而是**消费双方契约做真实执行**——用例从契约生成、深度断言靠引擎跑、上线判定看数据。
+从验收条件选用例，从执行记录判断哪些行为已经验证。以[订单状态筛选](/views/guide/testing#execution)为例，既要看请求里的状态，也要核对翻页、重置和不同账号下的结果总数。
 
 ## 阶段流程
 
-```text
-上游契约（三源任一）                生成                      执行与判定
-─────────────────        ─────────────────        ─────────────────────
-kit wl-api-contract  ─┐                          run-api 深度执行
-bd  wl-contract.json ─┼──► run-gen ──► 用例矩阵   （DAG + 四层断言 +
-kit page-spec.json   ─┘        │      + 细粒度      负例 + 权限 + 漂移）
-                              │                    run-playwright / run-jmeter
-没有契约？                      ▼                          │
-setup 探测 + gen-contract   audit T1-T25                 ▼
-（OpenAPI → 契约）          fix F1-F6 + 复验        gate 上线判定
-                                                  （审计+e2e+冒烟+DI+性能）
-```
+| 现有材料 | 下一步 | 要留下的结果 |
+| --- | --- | --- |
+| 只有需求与原型 | 对照角色、状态和异常分支列出场景 | 可复现步骤、预期结果、待确认的接口事实 |
+| 有页面规格或接口契约 | 核对版本后生成用例，补齐实际字段、测试数据和断言 | 评审过的用例或脚本 |
+| 已有测试脚本 | 审计后在指定环境执行，记录失败与跳过情况 | 目标环境、候选提交、执行报告和数据清理情况 |
+| 准备提审 | 汇总本轮测试检查，关联到候选提交 | [工程 Gate](/views/guide/delivery#review)所需的测试证据 |
 
 ## 关键命令
 
+已接入 Test 且仓库已有 `./tests/` 脚本时，在项目根目录检查脚本质量。审计会记录结果，修复预览列出拟修改的文件。
+
 ```bash
-# 生成：有契约直连，没契约从后端 Swagger 提取（v0.21+）
-npx @agile-team/wl-skills-test run-gen --contract ./wl-contract.json
-npx @agile-team/wl-skills-test setup --base-url http://localhost:8080   # 探测+引导
-npx @agile-team/wl-skills-test gen-contract --swagger http://localhost:8080/v3/api-docs
-
-# 审计与修复（T1-T25 / F1-F6，修复后强制复验）
-npx @agile-team/wl-skills-test audit --target ./tests/
-npx @agile-team/wl-skills-test fix  --target ./tests/
-
-# 深度执行与上线判定
-npx @agile-team/wl-skills-test run-api --contract ./wl-contract.json --base-url http://localhost:8080
-npx @agile-team/wl-skills-test gate
+npx --no-install wl-skills-test audit --target ./tests/
+npx --no-install wl-skills-test fix --target ./tests/ --dry-run
 ```
+
+查[如何生成用例与执行测试](/views/testing/quick-start)或[按实际输入组合测试门禁](/views/testing/metrics)。脚本审计结果和业务用例执行结果分别记录。
 
 ## 在全链路中的位置
 

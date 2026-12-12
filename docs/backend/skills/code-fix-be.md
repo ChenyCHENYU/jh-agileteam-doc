@@ -23,10 +23,10 @@ description: "分级修复：只有满足确定性前置条件的 B3（SELECT �
 
 ```bash
 # 1. 预览修复计划（0 匹配或多次匹配会阻断，不会盲改）
-wl-skills-bd fix advise src/main
+wl-skills-bd fix plan src/main --rules B3,B5 --json
 
 # 2. 应用（必须携带预览时的 planHash）
-wl-skills-bd safe-fix src/main --plan-hash <hash> --confirm
+wl-skills-bd fix apply src/main --rules B3,B5 --plan-hash PLAN_HASH --confirm
 #    B3: SELECT * → <include refid="BaseColumns"/>
 #    B5: 缺少 @Transactional(rollbackFor) → 补齐
 

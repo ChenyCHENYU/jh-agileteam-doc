@@ -6,7 +6,7 @@ import type { DefaultTheme } from "vitepress";
  */
 export const nav: DefaultTheme.NavItem[] = [
   {
-    text: "指南",
+    text: "快速上手",
     link: "/views/guide/",
     activeMatch: "/views/guide/",
   },
@@ -17,23 +17,26 @@ export const nav: DefaultTheme.NavItem[] = [
       { text: "MachTable 数据表格", link: "/views/ecosystem/mach-table/" },
       { text: "MachReport 报表引擎", link: "/views/ecosystem/mach-report/" },
       { text: "wl-skills-gate 质量门", link: "/views/ecosystem/gate" },
+      { text: "WL Harness 工作台", link: "/views/ecosystem/harness" },
       { text: "工程工具链", link: "/views/ecosystem/toolchain" },
-      { text: "基础设施库", link: "/views/ecosystem/foundation" },
+      { text: "金恒平台依赖", link: "/views/ecosystem/foundation" },
     ],
   },
   {
     text: "AI 实践",
     items: [
+      { text: "按任务选工程包", link: "/views/guide/ai-collaboration#engineering-tools" },
+      { text: "AI 工作流", link: "/views/ai-workflow/" },
+      { text: "前后端契约协作", link: "/views/ai-workflow/fullstack-dev" },
       { text: "AI 最佳实践（L0-L7）", link: "/views/best-practices/" },
       { text: "成熟度对照（部门 L0-L5）", link: "/views/best-practices/maturity" },
-      { text: "AI 工作流", link: "/views/ai-workflow/" },
     ],
   },
   {
     text: "前端",
     items: [
       {
-        text: "快速上手",
+        text: "前端基础",
         items: [
           { text: "介绍", link: "/frontend/quick-start/" },
           { text: "快速开始", link: "/frontend/quick-start/getting-started" },
@@ -46,6 +49,7 @@ export const nav: DefaultTheme.NavItem[] = [
           { text: "概览 & 技术选型", link: "/frontend/pc/" },
           { text: "架构设计", link: "/frontend/pc/architecture" },
           { text: "扩展规范", link: "/frontend/pc/standards" },
+          { text: "PC 组件目录", link: "/ui-components/" },
           { text: "Skills 集合", link: "/frontend/pc/skills/" },
         ],
       },
@@ -62,6 +66,7 @@ export const nav: DefaultTheme.NavItem[] = [
         text: "移动端 uniApp",
         items: [
           { text: "概览 & 技术选型", link: "/frontend/mobile-uniapp/" },
+          { text: "子应用 10 分钟接入", link: "/frontend/mobile-uniapp/quick-access" },
           { text: "H5 子应用集成方案", link: "/frontend/mobile-uniapp/integration" },
           { text: "App 集成与发布", link: "/frontend/mobile-uniapp/app-integration" },
           { text: "消息中心架构设计", link: "/frontend/mobile-uniapp/message-center" },
@@ -81,7 +86,9 @@ export const nav: DefaultTheme.NavItem[] = [
         items: [
           { text: "模板总览", link: "/templates/" },
           { text: "生产领域", link: "/templates/produce/" },
+          { text: "质量领域", link: "/templates/quality/" },
           { text: "销售领域", link: "/templates/sale/" },
+          { text: "成本领域", link: "/templates/cost/" },
         ],
       },
     ],
@@ -116,6 +123,7 @@ export const nav: DefaultTheme.NavItem[] = [
     text: "更多",
     items: [
       { text: "平台手册", link: "/platform/" },
+      { text: "开源工具", link: "/views/open-source/" },
       { text: "疑难杂症", link: "/views/troubleshooting/" },
       { text: "团队英雄墙", link: "/views/team/" },
     ],

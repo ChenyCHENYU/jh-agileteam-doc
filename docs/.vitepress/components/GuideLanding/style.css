@@ -1,0 +1,210 @@
+.guide-landing {
+  --guide-panel: #fff;
+  --guide-tint: #f5f2fb;
+  --guide-glow: #eee8fa;
+  --guide-line: #e5e1ee;
+  --guide-muted: #5d5a70;
+  --guide-accent: #503cb3;
+  --guide-button: #5541c7;
+  --guide-button-hover: #4632ad;
+}
+
+.dark .guide-landing {
+  --guide-panel: #181623;
+  --guide-tint: #211c30;
+  --guide-glow: #2a2041;
+  --guide-line: #39324c;
+  --guide-muted: #bdb6cf;
+  --guide-accent: #c0b3ff;
+  --guide-button: #664fce;
+  --guide-button-hover: #5941be;
+}
+
+.guide-hero {
+  padding: clamp(20px, 2.2vw, 34px);
+  border: 1px solid var(--guide-line);
+  border-radius: 12px;
+  background:
+    radial-gradient(ellipse at 12% 0%, var(--guide-glow), transparent 75%),
+    var(--guide-panel);
+}
+
+.guide-hero :deep(h1) {
+  font-size: clamp(30px, 3vw, 40px);
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+}
+
+.guide-hero :deep(p) {
+  margin: 9px 0 0;
+  color: var(--guide-muted);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.guide-content {
+  padding-block: 24px 12px;
+}
+
+.guide-content :deep(.guide-section + .guide-section) {
+  margin-top: 26px;
+  padding-top: 24px;
+  border-top: 1px solid var(--guide-line);
+}
+
+.guide-content :deep(.guide-section > h2) {
+  --vp-extra-scroll-margin: 1rem;
+  margin: 0 0 13px;
+  padding: 0;
+  border-top: 0;
+  font-size: clamp(21px, 2vw, 25px);
+  font-weight: 720;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+}
+
+.guide-content :deep(.guide-section > h2::after) {
+  display: none;
+}
+
+.guide-content :deep(.guide-grid) {
+  display: grid;
+  gap: 12px;
+}
+
+.guide-content :deep(.guide-section > p + .guide-grid) {
+  margin-top: 12px;
+}
+
+.guide-content :deep(.guide-grid--two) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.guide-content :deep(.guide-grid--three) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.guide-content :deep(.guide-card) {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 16px;
+  border: 1px solid var(--guide-line);
+  border-radius: 11px;
+  background: var(--guide-panel);
+}
+
+.guide-content :deep(.guide-entry) {
+  padding: 20px;
+  background:
+    radial-gradient(ellipse at 100% 0%, var(--guide-tint), transparent 65%),
+    var(--guide-panel);
+}
+
+.guide-content :deep(.guide-card h3) {
+  margin: 0 0 5px;
+  font-size: 16px;
+  font-weight: 720;
+  line-height: 1.45;
+}
+
+.guide-content :deep(.guide-entry h3) {
+  font-size: 19px;
+}
+
+.guide-content :deep(.guide-section p),
+.guide-content :deep(.guide-section li) {
+  margin: 0;
+  color: var(--guide-muted);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.guide-content :deep(.guide-section a:not(.header-anchor, .guide-action)) {
+  color: var(--guide-accent);
+  font-weight: 620;
+  text-decoration: none;
+}
+
+.guide-content :deep(.guide-section a:not(.header-anchor, .guide-action):hover) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.guide-content :deep(.guide-card ul),
+.guide-content :deep(.guide-inline-links ul) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 13px;
+  margin: 0;
+  padding: 10px 0 0;
+  list-style: none;
+}
+
+.guide-content :deep(.guide-card ul a),
+.guide-content :deep(.guide-inline-links ul a) {
+  display: inline-flex;
+  min-height: 28px;
+  align-items: center;
+  gap: 5px;
+}
+
+.guide-content :deep(.guide-card ul a::after),
+.guide-content :deep(.guide-inline-links ul a::after) {
+  content: "→";
+  font-size: 0.85em;
+}
+
+.guide-content :deep(.guide-entry > p:last-child) {
+  margin-top: auto;
+  padding-top: 13px;
+}
+
+.guide-content :deep(.guide-action) {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: var(--guide-button);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 640;
+  text-decoration: none;
+}
+
+.guide-content :deep(.guide-action::after) {
+  content: "→";
+}
+
+.guide-content :deep(.guide-action:hover) {
+  background: var(--guide-button-hover);
+  color: #fff;
+}
+
+.guide-content :deep(.guide-action--secondary) {
+  border-color: var(--guide-line);
+  background: var(--guide-panel);
+  color: var(--guide-accent);
+}
+
+.guide-content :deep(.guide-action--secondary:hover) {
+  border-color: var(--guide-accent);
+  background: var(--guide-tint);
+  color: var(--guide-accent);
+}
+
+@media (60rem <= width < 70rem), (width < 48rem) {
+  .guide-content :deep(.guide-grid--three) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .guide-content :deep(.guide-grid) {
+    grid-template-columns: 1fr;
+  }
+}

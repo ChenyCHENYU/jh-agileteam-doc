@@ -2,7 +2,7 @@
 description: "炼钢 MES 与三路外部系统的真实对接：QMS 品质管控 / L2 炼钢智能化 / MPS 计划管理。本文是 integration-adapter-be 与集成投递机器契约的…"
 ---
 
-# MES 集成实战（炼钢 · wl-produce）
+# MES 集成实战（炼钢 · demo-produce）
 
 > 炼钢 MES 与三路外部系统的真实对接：**QMS 品质管控 / L2 炼钢智能化 / MPS 计划管理**。本文是 `integration-adapter-be` 与集成投递机器契约的落地实证。
 
@@ -14,7 +14,7 @@ description: "炼钢 MES 与三路外部系统的真实对接：QMS 品质管控
 | L2 炼钢智能化 | 炼钢 → L2 | MES 发布表 → OMS 单向同步 → L2 目标库同名表 | 浇次计划 / 炉次计划（39 列契约） | 代码与机器契约已验收；OMS 配置与 L2 到达待验收 |
 | MPS 计划管理 | MPS → 炼钢 | HTTP POST + JSON | `/pl/inbound/plan` · `/pl/inbound/plan/cancel` | 两端点已落地（同一事务写主表+明细+履历） |
 
-接口文档真身：`wl-produce/docs/`（三份 md，均含实现核对日期与状态说明）。
+下文采用示例项目名和网关地址。接口以所在仓库 `docs/` 下对应版本的三份协议及实现核对记录为准。
 
 ---
 
@@ -27,14 +27,14 @@ description: "炼钢 MES 与三路外部系统的真实对接：QMS 品质管控
 
 ### L2（计划下发，OMS 数据同步）
 
-- `hx_cxdb1` 是 MES 业务库，MES 只写 `pl_l2_cast_plan_out / pl_l2_heat_plan_out` 两张源发布表；`l2_data_interface_dev` 是 L2 自建目标库——**MES 不连接、不写入目标库**，OMS 只同步数据、不自动建表。
+- 在 MES 业务库中，MES 只写 `pl_l2_cast_plan_out / pl_l2_heat_plan_out` 两张源发布表；L2 维护目标库，OMS 只同步数据、不自动建表。
 - 39 列契约白名单：L2 后续提出的炉次"制程（两段式/三段式）"属待确认增补，确认前不改代码、数据库或 OMS 配置；历史 migration 保持不可变。
 - 公共字段：`business_id` 统一小写；BIP 通用字典 4 项非必填；`long → BIGINT`、`datetime → DATETIME(3)` 毫秒精度。
 
 ### MPS（计划接收）
 
-- 两个端点落地在 `wl-produce-pl`；计划主表 / 明细 / 履历在**同一事务**写入 `pl_plan_main`、`pl_plan_main_d`、`pl_resume_plan`，无需新建表。
-- 完整地址 = 环境 Gateway（如 `https://ytiop-sit.walsin.com.cn:8443/sit-api`）+ 路径。
+- 两个端点落地在 `demo-produce-pl`；计划主表 / 明细 / 履历在**同一事务**写入 `pl_plan_main`、`pl_plan_main_d`、`pl_resume_plan`，无需新建表。
+- 完整地址 = 环境 Gateway（如 `https://gateway.example.invalid/sit-api`）+ 路径。
 
 ---
 
@@ -53,4 +53,4 @@ description: "炼钢 MES 与三路外部系统的真实对接：QMS 品质管控
 
 ## 相关页面
 
-- [integration-adapter-be](/backend/skills/integration-adapter-be) · [数据库治理实操](/backend/skills/db-governance) · 炼钢服务（wl-produce）为三路集成的落地实例
+- [integration-adapter-be](/backend/skills/integration-adapter-be) · [数据库治理实操](/backend/skills/db-governance) · 炼钢服务（demo-produce）为三路集成的落地实例

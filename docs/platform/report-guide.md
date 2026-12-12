@@ -6,9 +6,7 @@ description: "打印报表接入指南（业务工程视角）：从平台配置
 
 <AuthorTag :authors="['ZhuXiang']" />
 
-> 依据《打印报表平台_运维操作手册》（REQ-20260903-01）。平台侧操作（第 1~8 步）见 [运维操作手册](./report-ops)；本页只讲业务工程（以 wl-ui-produce 为例）如何挂载打印。
-> 依据《打印报表平台_运维操作手册.docx》（REQ-20260903-01）。平台侧操作（建目录/数据源/模板/发布，手册第 1~8 步）不在本文范围。
-> 远程模块 `jh4j-cloud-report` 已确认部署于 SIT（`https://ytiop-sit.walsin.com.cn:8443/sub/jh4j-cloud-report/assets/remoteEntry.js`，已实测可访问，expose 齐全）。**UAT/PRD 需各自确认一次部署**。
+先按[运维操作手册](./report-ops)发布模板，记下报表 ID 和参数名。业务页面通过 `C_ReportPreview` 挂载预览。每套环境都要确认平台已部署 `jh4j-cloud-report`，并能从当前站点加载 `/sub/jh4j-cloud-report/assets/remoteEntry.js`。
 
 ## 一、接入方式（本工程已封装）
 

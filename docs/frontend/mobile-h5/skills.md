@@ -4,7 +4,7 @@ description: "移动端 H5 项目内置 7 个 AI Skill，覆盖从原型分析�
 
 # 移动端 H5 — Skills 概述
 
-移动端 H5 项目内置 **7 个 AI Skill**，覆盖从原型分析到规范审计的完整研发链路。所有 Skill 均已注册到 AI 编辑器（Copilot / Cursor / Windsurf / Claude Code），支持通过**触发词自动调度**。
+移动端 H5 项目内置 **7 个 AI Skill**，覆盖从原型分析到规范审计的完整研发链路。从项目的 `AGENTS.md` 查找触发词和规则路径，并核对编辑器实际读取的内容。
 
 ::: tip AI 规则文件同源
 `.github/copilot-instructions.md`、`.cursorrules`、`.windsurfrules`、`CLAUDE.md`、`AGENTS.md` 五个文件内容同源，确保所有 AI 编辑器遵循统一规范与 Skills 调度机制。
@@ -37,7 +37,7 @@ description: "移动端 H5 项目内置 7 个 AI Skill，覆盖从原型分析�
     ├──→ ⑥ Mock 生成 → mock/{module}.ts + data.ts 常量
     └──→ ④ 页面代码生成 → views/{module}/（三文件分离）
               ↓
-         ⑤ 路由注册 → router/modules.ts 或 menu.ts
+         ⑤ 路由注册 → src/router/modules.mjs 与 build/app-profiles.json
               ↓
          ⑦ 规范审计 → P0 静默修复 → P1 修复+报告 → type-check → ✅ 交付
 ```

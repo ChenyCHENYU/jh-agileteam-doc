@@ -1,23 +1,14 @@
 ---
-description: "文档用途：项目组会宣贯、测试侧接入执行、存量测试代码整改和后续验收依据适用对象：项目负责人、测试负责人、测试开发、前端/后端负责人及相关协作人员工程载体：@agile-team…"
+description: 测试团队如何接入测试包、核对执行证据、组织问题复验并交接给工程门禁。
 ---
 
 # 测试工程规范落地宣贯文档（多项目集群管控方案）
 
-> 文档用途：项目组会宣贯、测试侧接入执行、存量测试代码整改和后续验收依据
-> 适用对象：项目负责人、测试负责人、测试开发、前端/后端负责人及相关协作人员
-> 工程载体：`@agile-team/wl-skills-test`
-> 工程目录：`D:\office-project\wl\wl-skills-test`
-> 上游契约：`wl-skills-kit`（page-spec / wl-api-contract）· `wl-skills-bd`（wl-contract）
-> 当前核对版本：`0.34.1`（2026-10-15）
-
----
+测试负责人用本页组织接入、分工和验收。开发与测试人员可以直接查看[测试快速上手](/views/testing/quick-start)、[命令与示例](/views/testing/usage-guide)和[检查输入与判定](/views/testing/metrics)。
 
 ## 一、宣贯目标与核心结论
 
-本次宣贯需要全员达成一个统一认识：
-
-> 测试不再是"开发提测后才开始的手工环节"，`wl-skills-test` 是测试工程的工程化执行载体；通过契约驱动生成、确定性审计、真实执行引擎和统一报告体系，把测试左移到需求评审、把执行交给机器、把判定交给数据，形成"**方案 → 用例 → 脚本 → 执行 → 质量门 → 上线判定**"全链路闭环。
+用 `wl-skills-test` 将需求与契约转成用例，执行后记录结果、跳过项和复验情况。工程 Gate 再结合本轮扫描、独立评审和流水线证据判断能否进入下一阶段。
 
 本次会议结束后，各项目和测试人员应明确以下事项：
 
@@ -27,10 +18,6 @@ description: "文档用途：项目组会宣贯、测试侧接入执行、存量
 4. 如何通过"生成 → 审计 → 执行 → 质量门 → 报告"形成闭环，并接入 CI；
 5. `test-reports/` 统一报告体系与趋势追踪怎么用；
 6. 测试代码出现反模式或执行异常时，如何反馈和归口解决。
-
-一句话概括本方案：
-
-> 一套测试规范、一个工程化事实源、契约驱动生成、三层执行引擎、25 条确定性审计、一条"生成到上线判定"闭环。
 
 ### 版本演进速览（v0.5.0 → v0.34.1）
 
@@ -79,7 +66,7 @@ description: "文档用途：项目组会宣贯、测试侧接入执行、存量
 | 方案与用例 | 人工编写，颗粒度参差 | Skill 契约驱动生成 + P0-P3 分级 |
 | 脚本 | 各自手写，反模式遍地 | 工程化模板 + T1-T25 确定性审计 + F1-F6 修复 |
 | 执行 | 点点点 + 跑脚本看控制台 | DAG 执行引擎 + 四层断言 + 零污染清理 |
-| 判定 | 经验判断，缺数据支撑 | DI 4 指标 + gate 聚合 + 上线判定 |
+| 判定 | 经验判断，缺数据支撑 | DI 指标、测试门禁与发布评审 |
 | 报告 | 散文件，无趋势 | test-reports 统一体系 + history.jsonl |
 | 演进 | 反模式重复出现 | 规则化沉淀 + 版本化升级 |
 
@@ -89,18 +76,7 @@ description: "文档用途：项目组会宣贯、测试侧接入执行、存量
 
 ### 3.1 方案定位
 
-`wl-skills-test` 不是用例模板库，也不是只能跑脚本的执行器集合。在五包分工中，它承担"真实执行"环节——其余包产出规范与代码，它对产物发起真实请求、驱动真实浏览器、执行真实压测。包内包含：
-
-- 11 条测试规范（`.github/standards/01~11`，对齐在线 QC 流程规范）；
-- 12 个 AI Skill（功能链 9 + 性能链 3）；
-- 19 个 MCP 工具（`wls_test_*` 前缀，全部实现并有测试覆盖，v0.17 contract_diff · v0.22 gen_contract）；
-- 25 条审计规则（T1-T25 确定性扫描器）；
-- 6 个自动修复（F1-F6）；
-- 3 个执行器（API / Playwright / JMeter）；
-- 16 条 CLI 命令；
-- 179 个单元测试。
-
-**独立可用**：不依赖其他包也能从需求文档独立工作；联动是增强（消费上游契约自动生成用例），不是前置条件。
+已有需求时，可以从场景和用例开始。已有 Kit 或 BD 契约时，可以生成测试资产，再按任务执行接口、浏览器或性能测试。接入范围、审计规则和使用方式见[测试工程总览](/views/testing/)。
 
 ### 3.2 三层事实来源
 
@@ -156,7 +132,7 @@ design(产品设计) → kit(前端代码) → ui(视觉对齐) → bd(后端代
 test-reports/ 统一报告体系（7 类产物 + history.jsonl 趋势）
         │
         ▼
-gate 聚合质量门 → DI 4 指标 → 上线判定（go/no-go）
+gate 汇总所选测试检查 → 提交测试证据 → 工程 Gate 与发布评审
 ```
 
 ---
@@ -184,12 +160,12 @@ gate 聚合质量门 → DI 4 指标 → 上线判定（go/no-go）
 
 ```bash
 # 基线矩阵生成
-npx @agile-team/wl-skills-test run-gen --contract ./wl-contract.json
-npx @agile-team/wl-skills-test run-gen --contract ./page-spec.json --type playwright
-npx @agile-team/wl-skills-test run-gen --contract ./wl-contract.json --type jmeter --threads 200
+npx --no-install wl-skills-test run-gen --contract ./wl-contract.json
+npx --no-install wl-skills-test run-gen --contract ./page-spec.json --type playwright --output ./tests/orders.spec.js
+npx --no-install wl-skills-test run-gen --contract ./wl-contract.json --type jmeter --output ./perf-test.jmx
 
 # 细粒度生成（v0.11.0）：字段级 + 操作级
-npx @agile-team/wl-skills-test run-gen --granularity field
+npx --no-install wl-skills-test run-gen --contract ./wl-contract.json --granularity field --output ./orders-fields.md
 ```
 
 **细粒度用例清单（颗粒度到字段，闭环可执行）**：
@@ -221,12 +197,9 @@ npx @agile-team/wl-skills-test run-gen --granularity field
 | **字典注入** | `--dict-file` 提供枚举字段真实合法值 |
 | **网络错误防假通过** | 超时/连不上（status=0）记 error，绝不判为"被拒绝" |
 
-```bash
-npx @agile-team/wl-skills-test run-api --contract ./wl-contract.json \
-  --base-url http://localhost:8080 --token-no-perm --dict-file ./dict.json
-```
+执行前确认隔离环境、测试数据和清理权限。报告可能包含请求和响应，归档时按项目要求脱敏。[接口测试示例](/views/testing/usage-guide#工作流-c-冒烟测试执行)
 
-### 5.4 E2E 工程化（v0.8.0+，源自 wl-ui-produce 32 页实战约束的模板化固化）
+### 5.4 E2E 工程化 {#_5-4-e2e-工程化-v0-8-0-源自-wl-ui-produce-32-页实战约束的模板化固化}
 
 | 能力 | 说明 |
 |------|------|
@@ -235,17 +208,17 @@ npx @agile-team/wl-skills-test run-api --contract ./wl-contract.json \
 | 显式路由映射 | `--routes routes.json`（pageId→路由）优先于目录推导，双向一致性校验 |
 | 登录双模式 | 默认人工登录（兼容验证码/SSO/MFA，最长 4 分钟等待），配置账号自动填表 |
 | 逐页深度用例 | 列头渲染断言、搜索收敛、重置恢复、字典翻译（dict 列显示中文）；SIT 无数据优雅 skip |
-| UI 契约拦截 | page.route 拦截全部写请求返回成功信封，断言端点+payload——无安全测试数据、任意环境可跑 |
+| UI 契约拦截 | 核对 `page.route` 的拦截范围，验证请求端点与内容。实际写入验证使用隔离环境 |
 | 高风险隔离 | quarantine 默认 skip + 隔离准入准则 + 种子数据声明；解除需移出清单 |
-| 选择器适配层 | `--ui element-plus\|steel\|ant-design` 生成 `support/selectors.js` 集中管理页面选择器（steel 即 wl-ui-produce 形态的 AG Grid + 自研组件），换组件库只改一个文件 |
+| 选择器适配层 | `--ui element-plus\|steel\|ant-design` 生成 `support/selectors.js` 集中管理页面选择器（steel 对应 AG Grid 与自研组件），换组件库只改一个文件 |
 | 工位页/子表模板 | workstation 查看态断言、进阶查询回填、save/submit 契约；subTables 逐页签用例 |
 | e2e-check | 对任意 e2e 工程独立执行归属闭环 + 静态安全扫描，CI 非零退出 |
 
-**沙箱模拟跑验证链**：只读消费 wl-ui-produce 真实 page-spec（32 个页面目录）+ 真实路由映射 → 生成 → 进程内 mock 前后端 → 真实浏览器逐页执行首轮只读校验 → 32/32 通过 → 沙箱即删，源项目零写入。验证过程曾暴露并修复 3 个落地问题（ESM 加载崩溃、ffmpeg 依赖、浏览器 channel 兼容），这类问题在使用方项目中不会再出现。
+演练时在隔离目录生成测试工程，用测试路由和 Mock 服务验证。将模拟运行与目标环境的执行记录分别保存。
 
 ### 5.5 确定性审计引擎（T1-T25）
 
-不靠 AI 自觉，脚本直接检测（对标 kit K1-K22 / bd B1-B32 / ui R001-R044）：
+按测试资产类型核对审计范围。
 
 | 规则范围 | 对象 | 检测内容 |
 |---------|------|---------|
@@ -255,8 +228,8 @@ npx @agile-team/wl-skills-test run-api --contract ./wl-contract.json \
 | T21-T25 | E2E 工程 | test.only 假闭环 / 受控写入缺安全标记 / 隔离声明漂移 / Bearer 截断 / UI 契约缺 page.route |
 
 ```bash
-npx @agile-team/wl-skills-test audit --target ./tests/    # 审计
-npx @agile-team/wl-skills-test fix --target ./tests/      # 自动修复（F1-F6）
+npx --no-install wl-skills-test audit --target ./tests/    # 审计
+npx --no-install wl-skills-test fix --target ./tests/ --dry-run  # 仅预览
 ```
 
 | 修复项 | 内容 |
@@ -288,13 +261,7 @@ JMeter 5.6.3 兼容：`.jmx` + 参数化 CSV + CLI 命令（含登录鉴权/Toke
 
 ### 5.8 DI 质量门与上线判定
 
-```bash
-# 一键聚合：审计 T1-T25 + e2e-check + 冒烟通过率 + DI 质量门 + 性能基线，任一失败 exit 1
-npx @agile-team/wl-skills-test gate
-npx @agile-team/wl-skills-test gate --webhook <url>
-```
-
-4 指标上线判定：**DI 密度 < 0.3 · 致命缺陷关闭率 100% · 严重缺陷关闭率 100% · 最差模块缺陷收敛 ≤ 20%**。输入无效 fail-closed，不静默放行。
+明确本轮必查项、原始报告位置和用例数口径。`gate` 只聚合提供的输入，缺少必查项时需要补验。核对[指标与命令参数](/views/testing/metrics)后，将测试证据交给[工程 Gate](/views/guide/delivery#review)。
 
 ---
 
@@ -319,13 +286,13 @@ npx @agile-team/wl-skills-test gate --webhook <url>
 
 **性能测试链（3 个）**：⑩ perf-plan-generator（方案/梯度/SLA）→ ⑪ perf-script-generator（.jmx+CSV+CLI）→ ⑫ perf-report-analyzer（jtl 解析/瓶颈诊断/3 版本趋势）。
 
-### 6.2 18 个 MCP 工具
+### 6.2 MCP 工具 {#_6-2-18-个-mcp-工具}
 
-`wls_test_standards` / `contract_read` / `case_generate`（含 granularity:field）/ `smoke_select` / `env_check` / `quality_analyze` / `jmeter_validate` / `audit` / `fix` / `run_api`（透传全部深度参数）/ `run_playwright` / `run_jmeter` / `e2e_generate` / `report_generate` / `e2e_check` / `dict_sync` / `gate`——AI 编辑器内一句话即可触发，CLI 与 MCP 复用同一 `lib/` 核心。
+按场景选择用例生成、测试审计、实际执行或报告核验能力。调用前确认目标项目和本轮任务，执行后核对回执。[测试工具对照](/views/testing/usage-guide)
 
-### 6.3 16 条 CLI 命令
+### 6.3 CLI 命令 {#_6-3-16-条-cli-命令}
 
-`init` / `update` / `doctor` / `validate` / `run-gen` / `audit` / `fix` / `run-api` / `run-playwright` / `run-jmeter` / `perf-compare` / `e2e-check` / `dict-sync` / `gate` / `report` / `clean`
+在接入项目中使用锁定的执行器。按[快速上手](/views/testing/quick-start)区分生成文件、只预览修复、实际执行与收集证据。
 
 ---
 
@@ -333,47 +300,32 @@ npx @agile-team/wl-skills-test gate --webhook <url>
 
 ### 7.1 新项目 / 新模块接入
 
-```bash
-# 1. 安装（11 规范 + 12 Skill + 17 MCP + 编辑器配置）
-npx @agile-team/wl-skills-test init
-
-# 2. 环境体检（Node/Playwright/JMeter/浏览器通道）
-npx @agile-team/wl-skills-test doctor
-
-# 3. 从契约生成用例与脚本（有上游契约时）
-npx @agile-team/wl-skills-test run-gen --contract ./wl-contract.json
-
-# 4. 审计生成的脚本（T1-T25）
-npx @agile-team/wl-skills-test audit --target ./tests/
-
-# 5. 执行 + 报告 + 质量门
-npx @agile-team/wl-skills-test run-api --contract ./wl-contract.json --base-url ...
-npx @agile-team/wl-skills-test report --trend
-npx @agile-team/wl-skills-test gate
-```
+1. 负责人在实际项目根目录确认宿主和依赖，预览后接入，核对 `doctor-host` 结果。
+2. 测试人员根据已有材料选用契约或页面规格，生成后核对断言与测试数据。
+3. 审计实际脚本目录，在批准的环境运行用例，归档本次候选的报告与清理结果。
 
 ### 7.2 存量测试代码整改
 
 ```bash
 # 1. 审计存量脚本反模式
-npx @agile-team/wl-skills-test audit --target ./tests/
+npx --no-install wl-skills-test audit --target ./tests/
 
 # 2. 自动修复 F1-F6（先预览后执行）
-npx @agile-team/wl-skills-test fix --target ./tests/
+npx --no-install wl-skills-test fix --target ./tests/ --dry-run
 
 # 3. E2E 工程强校验（归属闭环 + 安全扫描）
-npx @agile-team/wl-skills-test e2e-check --target ./e2e/
+npx --no-install wl-skills-test e2e-check --target ./e2e/
 
 # 4. 冻结基线：历史问题按计划消化，新增违规 CI 阻断
 ```
 
 ### 7.3 CI 集成
 
+以下 GitHub Actions 步骤适用于已安装项目依赖、同时具备 `tests/` 和 `e2e/` 的仓库。它检查测试代码和工程结构。真实业务测试需单独运行，并按本轮必查项提交报告。
+
 ```yaml
-# PR 阶段：审计 + e2e-check + gate（任一失败阻断合并）
-- run: npx @agile-team/wl-skills-test audit --target tests/
-- run: npx @agile-team/wl-skills-test e2e-check --target e2e/
-- run: npx @agile-team/wl-skills-test gate
+- name: 审计测试脚本与 E2E 工程
+  run: npx --no-install wl-skills-test gate --audit-dir ./tests --e2e-dir ./e2e
 ```
 
 ---
@@ -417,7 +369,7 @@ npx @agile-team/wl-skills-test e2e-check --target ./e2e/
 4. E2E 工程必须通过 e2e-check（归属闭环 + 安全标记）；
 5. 接口测试执行 run-api 四层断言（不接受只看成功码）；
 6. 所有报告统一产出到 `test-reports/`，验收以聚合报告 + DI 指标为准；
-7. 上线判定必须走 gate（或 report 上线判定章节），留档 history.jsonl；
+7. 将本次测试结论与原始记录归档，交给工程门禁与发布评审；
 8. 写操作测试数据统一 `AT_` 前缀并闭环清理。
 
 ### 9.2 明确禁止
@@ -458,9 +410,9 @@ npx @agile-team/wl-skills-test e2e-check --target ./e2e/
 ### 11.1 接入验收
 
 - [ ] `package.json` 和锁文件中的 `wl-skills-test` 版本一致；
-- [ ] `.github/skills/` 含 13 个 Skill、`.github/standards/` 含 11 条规范；
+- [ ] 按所选宿主核对入口，确认一次真实任务能够读取项目适用的技能和规范；
 - [ ] `doctor` 通过（Node / Playwright / JMeter / 浏览器通道）；
-- [ ] MCP 配置随 init 正确生成。
+- [ ] 启用 MCP 时验证所选宿主的配置和实际调用。
 
 ### 11.2 资产质量验收
 
@@ -535,39 +487,11 @@ test-reports/ 对应产物路径：
 
 ## 附录 A：项目常用命令
 
-```bash
-# 安装 / 体检 / 更新
-npx @agile-team/wl-skills-test init
-npx @agile-team/wl-skills-test doctor
-npx @agile-team/wl-skills-test update
-
-# 生成
-npx @agile-team/wl-skills-test run-gen --contract ./wl-contract.json
-npx @agile-team/wl-skills-test run-gen --contract ./page-spec.json --type playwright
-npx @agile-team/wl-skills-test run-gen --contract ./wl-contract.json --type jmeter --threads 200
-npx @agile-team/wl-skills-test run-gen --granularity field
-
-# 审计与修复
-npx @agile-team/wl-skills-test audit --target ./tests/
-npx @agile-team/wl-skills-test fix --target ./tests/
-npx @agile-team/wl-skills-test e2e-check --target ./e2e/
-
-# 执行
-npx @agile-team/wl-skills-test run-api --contract ./wl-contract.json \
-  --base-url http://localhost:8080 --token-no-perm --dict-file ./dict.json
-npx @agile-team/wl-skills-test run-playwright --test-dir ./tests/
-npx @agile-team/wl-skills-test run-jmeter --jmx ./perf.jmx --threads 200
-npx @agile-team/wl-skills-test perf-compare --jtl ./result.jtl --baseline ./base.json
-
-# 报告与质量门
-npx @agile-team/wl-skills-test report --trend
-npx @agile-team/wl-skills-test report --webhook <url>
-npx @agile-team/wl-skills-test gate
-npx @agile-team/wl-skills-test gate --webhook <url>
-
-# 字典同步（三形态自动识别）
-npx @agile-team/wl-skills-test dict-sync --map 字段=字典码
-```
+| 任务 | 示例与核对项 |
+| --- | --- |
+| 安装、契约校验、脚本生成 | [测试快速上手](/views/testing/quick-start) |
+| 测试执行、修复预览、DI 输入 | [测试 Skills 使用指南](/views/testing/usage-guide) |
+| 审计门、冒烟证据、性能基线和报告 | [度量与质量门](/views/testing/metrics) |
 
 ## 附录 B：能力与工程载体对应关系
 
@@ -583,8 +507,7 @@ npx @agile-team/wl-skills-test dict-sync --map 字段=字典码
 | 性能执行与基线 | run-jmeter + perf-compare | 1 引擎 | 已工程化 |
 | 统一报告 | test-reports/ 7 类产物 + 趋势 | 1 体系 | 已工程化 |
 | 聚合质量门 | gate + DI 4 指标 | 1 命令 | 已工程化 |
-| MCP 工具 | wls_test_* | 17 个 | 已工程化 |
-| 单元测试 | 包内回归 | 179 个 | 全部通过 |
+| MCP 工具 | `wls_test_*` | [查看清单](/views/testing/usage-guide) | 已工程化 |
 
 ---
 

@@ -194,7 +194,7 @@ npx @agile-team/wl-skills-test run-api --contract ./wl-contract.json  # 执行AP
 
 ## 快速开始
 
-**环境要求**：Node.js ≥ 20，pnpm ≥ 10（文档站构建）；PC/移动端模板开发需 Node 22+/pnpm 11.8+
+文档站构建使用 Node.js 22+ 和 `package.json` 指定的 pnpm 版本。PC 和移动端模板的开发环境见[脚手架文档](docs/scaffold/index.md)。
 
 ```bash
 # 克隆仓库

@@ -21,10 +21,8 @@ import "./custom.css";
 import "./waline-custom.scss";
 
 // ─── 运行时稳定性保险（客户端） ───────────────────────
-// 1) 发版后旧页面懒加载新 chunk 404（vite:preloadError）→ 自动整页刷新恢复；
-//    带 5 秒防循环保护：刷新一次仍失败则不再连续刷新。
-// 2) 全屏加载蒙层兜底：蒙层依赖 Vue 成功挂载才会隐藏，
-//    若水合异常导致卡死，5 秒后由原生定时器强制移除，避免永久白屏。
+// 发版后旧页面懒加载新 chunk 404（vite:preloadError）→ 自动整页刷新恢复；
+// 带 5 秒防循环保护：刷新一次仍失败则不再连续刷新。
 if (typeof window !== "undefined") {
   const PRELOAD_RELOAD_KEY = "vp:preloadReloadAt";
 
@@ -36,10 +34,6 @@ if (typeof window !== "undefined") {
       window.location.reload();
     }
   });
-
-  window.setTimeout(() => {
-    document.querySelectorAll(".app-loading").forEach((el) => el.remove());
-  }, 5_000);
 
   // 平台手册截图容错：OSS 图片加载失败时替换为占位提示，不留空白
   window.addEventListener(

@@ -13,7 +13,7 @@ description: "打印报表平台运维操作手册：从建目录到前端挂载
 | 需求编号 | REQ-20260903-01 |
 | 文档版本 | V1.0 |
 | 编制日期 | 2026-09-03 |
-| 适用环境 | http://172.28.99.180（派克新能 UAT / 生产同构） |
+| 适用环境 | https://reports.example.com（示例域名，请按目标环境替换） |
 | 适用对象 | 报表实施人员、运维人员、前端二开人员 |
 | 配套系统 | JH4J 微服务平台 · 打印报表（jh4j-cloud-report） |
 ## 1  文档说明
@@ -46,9 +46,9 @@ description: "打印报表平台运维操作手册：从建目录到前端挂载
 
 | 入口 | 地址 |
 | --- | --- |
-| 报表管理 | http://172.28.99.180/lowCode/printreport/printReport |
-| 报表设计器 | http://172.28.99.180/reportDesigner?id={报表ID}（由"设计"按钮新开） |
-| PDF 预览页 | http://172.28.99.180/report_pdfPreview?tempId={报表ID}&amp;{参数}（由"预览"按钮新开） |
+| 报表管理 | https://reports.example.com/lowCode/printreport/printReport |
+| 报表设计器 | https://reports.example.com/reportDesigner?id={报表ID}（由"设计"按钮新开） |
+| PDF 预览页 | https://reports.example.com/report_pdfPreview?tempId={报表ID}&amp;{参数}（由"预览"按钮新开） |
 
 
 ### 1.3  术语
@@ -681,6 +681,6 @@ HTML 预览弹窗的「导出」下拉，以及行操作"…→导出"，支持 
 | 项 | 内容 |
 | --- | --- |
 | 需求编号 | REQ-20260903-01 |
-| 取材环境 | http://172.28.99.180（截图为实机抓取，2026-09-03） |
+| 取材环境 | https://reports.example.com（截图为实机抓取，2026-09-03） |
 | 代码依据 | print-report-ui/packages/main/src/views/report-list.vue、report-preview.vue、vite/index.ts；pn-mes-ui .../pp-process-card.vue；pn-mes .../PpProcessCardReportService.java |
 | 版本 | V1.0 |

@@ -7,8 +7,10 @@ withDefaults(
   defineProps<{
     /** 展示版本（优先实时值，缺省兜底值） */
     version: string;
-    /** 是否来自 npm registry 实时数据 */
+    /** 是否来自实时查询 */
     live?: boolean;
+    /** 非 npm 版本的数据来源 */
+    sourceTitle?: string;
     /** 内部源包（虚线边框灰底） */
     internal?: boolean;
     /** 徽章内边距（个别场景与默认微调） */
@@ -26,11 +28,11 @@ withDefaults(
     :class="{ 'is-live': live, 'is-internal': internal }"
     :style="{ padding, fontSize }"
     :title="
-      internal
+      sourceTitle ?? (internal
         ? '未发布到公共 npm registry（内部源），版本以内部制品库为准'
         : live
           ? '来自 npm registry 实时数据'
-          : '构建时版本（实时获取失败时的兜底值）'
+          : '构建时版本（实时获取失败时的兜底值）')
     "
     >{{ internal ? "内部源" : `v${version}` }}</span
   >

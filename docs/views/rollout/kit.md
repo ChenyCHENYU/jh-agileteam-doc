@@ -1,15 +1,10 @@
 ---
-description: "文档用途：项目组会宣贯、各项目接入执行、存量代码整改和后续验收依据适用对象：项目负责人、模块负责人、前端负责人、前端开发、测试及相关协作人员工程载体：@agile-team/w…"
+description: PC 项目负责人组织编码规范接入、存量整改与增量检查。
 ---
 
 # 前端编码规范落地宣贯文档（多项目集群管控方案）
 
-> 文档用途：项目组会宣贯、各项目接入执行、存量代码整改和后续验收依据
-> 适用对象：项目负责人、模块负责人、前端负责人、前端开发、测试及相关协作人员
-> 工程载体：`@agile-team/wl-skills-kit`
-> 工程目录：`D:\office-project\wl\wl-skills-kit`
-> 配套组件：`@jhlc/common-core` · `@agile-team/wl-skills-ui` · `@robot-admin/form-validate`
-> 当前核对版本：`2.33.4`（2026-11-05）
+PC 项目负责人组织编码规范接入、存量整改与增量检查。具体用法见[PC 前端 Skills](/frontend/pc/skills/)。下文的版本演进用于说明历史变化，执行时以项目安装版本为准。
 
 ---
 
@@ -610,42 +605,17 @@ wl-skills contract compare --left contracts/mdm-task.json \
 
 ### 8.1 新项目接入
 
-```bash
-# 0. 工程化前置（强制）
-npx @robot-admin/git-standards init
-
-# 1. 安装规范体系（14 规范 + 13 Skill + 23 MCP + 10 编辑器配置）
-npx @agile-team/wl-skills-kit
-
-# 2. AI 编辑器自动识别规范，开始生成代码
-# 3. 提交前 husky 自动拦截违规
-# 4. CI 中 validate 自动卡门
-```
+用[金恒脚手架](/scaffold/)创建 PC 工程，核对模板已提供的工具与提交检查。需要接入 Kit 的项目按[首次接入](/frontend/pc/skills/#快速开始)预览宿主入口，再初始化并验证。
 
 ### 8.2 存量项目接入
 
-```bash
-# 1. 安装规范
-npx @agile-team/wl-skills-kit
-
-# 2. 审计现有代码
-npx @agile-team/wl-skills-kit validate
-
-# 3. 根据审计报告整改
-#    🔴 阻断项：用 page-codegen 重新生成或人工修改
-#    🟡 应遵项：用 code-fix 自动修复
-#    🟢 建议项：按计划逐步消化
-
-# 4. 冻结基线，后续增量卡门
-#    存量字典列 Tag 化改造：status-column-audit 审计 → --fix → --init-bridge
-```
+1. 核对当前分支、包版本、宿主入口和工程已有约定，保留已有修改。
+2. 从一个实际页面开始执行[定向检查](/frontend/pc/skills/#检查一页订单列表)，记录本轮新增问题和存量问题。
+3. 机械修复先[预览差异](/frontend/pc/skills/cli#fix)。业务规则由负责人确认，修改后复测页面并复扫同一范围。
 
 ### 8.3 增量更新
 
-```bash
-# 规范升级时增量覆盖
-npx @agile-team/wl-skills-kit@latest update
-```
+按项目依赖流程升级本地版本，检查锁文件和[受管文件变更](/frontend/pc/skills/cli#update)，再决定是否应用。
 
 ---
 
@@ -731,9 +701,9 @@ npx @agile-team/wl-skills-kit@latest update
 ### 12.1 接入验收
 
 - [ ] `package.json` 和锁文件中的 `wl-skills-kit` 版本一致；
-- [ ] `.wl-skills/standards/` 目录存在且包含 14 条规范；
-- [ ] `.wl-skills/skills/` 目录存在且包含 13 个 Skill；
-- [ ] `npx @agile-team/wl-skills-kit validate` 通过；
+- [ ] 已核对当前集成模式和所选宿主的入口，`pnpm exec wl-skills check` 检查通过；
+- [ ] 实际页面任务能返回可读的规则路径和本轮检查记录；
+- [ ] `pnpm exec wl-skills validate` 通过；
 - [ ] husky pre-commit 钩子正常工作。
 
 ### 12.2 代码质量验收
@@ -822,46 +792,10 @@ wl-skills-kit 实际版本：
 
 ## 附录 A：项目常用接入与检查命令
 
-```bash
-# 安装
-npx @agile-team/wl-skills-kit
-
-# 预览
-npx @agile-team/wl-skills-kit --dry-run
-
-# 增量更新
-npx @agile-team/wl-skills-kit@latest update
-
-# 环境体检
-npx @agile-team/wl-skills-kit doctor
-
-# 全量审计
-npx @agile-team/wl-skills-kit validate
-
-# 提交阶段增量卡门
-npx @agile-team/wl-skills-kit validate --pre-commit
-
-# 单页面校验
-npx @agile-team/wl-skills-kit validate-page <path>
-
-# 确定性机械修复（缺 render-type、::v-deep → :deep() 等）
-npx @agile-team/wl-skills-kit fix --dry-run
-
-# 独立 API 契约（无后端依赖先行建契约）
-npx @agile-team/wl-skills-kit contract init|validate|compare
-
-# 环境标准化 / 客户迁移
-npx @agile-team/wl-skills-kit standard-env
-
-# Mock 清理（按域或全量）
-npx @agile-team/wl-skills-kit mock-clean --domain <name>
-
-# 升级前对比 / 卸载预览
-npx @agile-team/wl-skills-kit diff
-npx @agile-team/wl-skills-kit clean --dry-run
-```
-
----
+- [环境检查和命令速查](/frontend/pc/skills/cli#命令速查)
+- [初始化预览](/frontend/pc/skills/#快速开始)与[升级预览](/frontend/pc/skills/cli#update)
+- [页面校验](/frontend/pc/skills/cli#validate-validate-page)与[机械修复预览](/frontend/pc/skills/cli#fix)
+- [移除开发资产前的清单检查](/frontend/pc/skills/cli#clean)
 
 ## 附录 B：规范与工程能力对应关系
 

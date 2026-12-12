@@ -26,13 +26,13 @@ description: "📦 来源：wl-skills-bd v0.42.0 · standards/12-database-ddl.md
 
 ### 数据库集群映射（与 standards/02 §数据库集群归属 联动）
 
-| dbCluster | 物理库 | 用户 | 业务中心 | datasource profile 示例 |
-|---|---|---|---|---|
-| `cx` | `hx_cxdb1` | `cxuser` | sale/quality/produce/cost | `datasource-oracle-cx-{env}.yml` |
-| `non_cx` | `hx_non_cxdb2` | `nonuser` | safe/env/logistics/energy | `datasource-oracle-non_cx-{env}.yml` |
-| `pt` | `hx_ptdb` | `ptuser` | mdm/平台基础 | `datasource-oracle-pt-{env}.yml` |
+根据项目数据源配置核对集群代码，再向对应环境的负责人确认物理库与授权账号。表中仅列逻辑归属和配置命名示例。
 
-> doctor 体检校验：契约 `dbCluster` 与 bootstrap.yml 的 `shared-configs` 中 datasource dataId 一致。
+| dbCluster | 业务中心 | datasource profile 示例 |
+| --- | --- | --- |
+| `cx` | sale/quality/produce/cost | `datasource-oracle-cx-{env}.yml` |
+| `non_cx` | safe/env/logistics/energy | `datasource-oracle-non_cx-{env}.yml` |
+| `pt` | mdm/平台基础 | `datasource-oracle-pt-{env}.yml` |
 
 ## 2. 命名
 

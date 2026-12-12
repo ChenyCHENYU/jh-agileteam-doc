@@ -1,11 +1,9 @@
 /**
- * 头像本地化（构建前钩子）
- * 用法：node scripts/localize-avatars.mjs
+ * 构建时 --check 仅读取，显式执行 pnpm avatars:local 才下载并替换引用。
  *
  * 背景：dicebear CDN 国内访问慢/不稳（1-3s/张或超时失败），导致作者卡片
  * 与团队墙头像不显示或布局位移。头像 URL 由 seed 确定性生成，拉回本地
- * 静态托管即可：首次下载后缓存于 docs/public/avatars/，源文件中的 URL
- * 不会被改动（运行时由 404 兜底不可行，故直接重写源文件为本地路径）。
+ * 静态托管即可，首次下载后缓存于 docs/public/avatars/。
  *
  * 策略：本脚本只负责下载缺失的 SVG 到 public/avatars/（幂等）；
  * 源码 URL → 本地路径的重写由 --rewrite 参数一次性执行。
@@ -18,13 +16,12 @@ import { walkFiles } from "./lib/walk-files.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = join(root, "docs/public/avatars");
-mkdirSync(outDir, { recursive: true });
 const doRewrite = process.argv.includes("--rewrite");
 
 // 1) 扫描源码中的所有 dicebear URL
 const urls = new Set();
 const files = walkFiles(join(root, "docs"), {
-  ignore: ["dist", "node_modules", "public"],
+  ignore: ["dist", "node_modules", "public", "cache", ".temp"],
   ignoreHidden: false, // .vitepress 必须进入（头像数据都在 components/*/data.ts）
   test: (n) => /\.(ts|vue|md)$/.test(n),
 });
@@ -35,7 +32,13 @@ for (const p of files) {
 
 console.log(`dicebear URL：${urls.size} 个`);
 
+if (process.argv.includes("--check")) {
+  if (urls.size) console.error("发现外部头像，请单独运行 pnpm avatars:local 并检查变更。");
+  process.exit(urls.size ? 1 : 0);
+}
+
 // 2) 下载缺失的（幂等，已有则跳过）
+mkdirSync(outDir, { recursive: true });
 let downloaded = 0;
 let failed = 0;
 const localMap = new Map(); // url -> /avatars/xxx.svg

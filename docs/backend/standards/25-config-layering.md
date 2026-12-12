@@ -7,7 +7,7 @@ description: "📦 来源：wl-skills-bd v0.42.0 · standards/25-config-layering
 > 📦 来源：`wl-skills-bd` v0.42.0 · `standards/25-config-layering.md` · 本文可判定条目由 `wl-skills-bd validate`（B 系列）与 `mvn verify -Pwl-quality` 自动执行。
 
 
-> 一个业务项目从内网→华新→下一个客户，每次迁移最痛的是改配置。本规范把"配置"固化为三层分层模型 + 单一事实源，让任何业务项目套用同一套模式：一处声明、全工程应用、一键体检、一键迁移。
+> 一个业务项目从内网迁移到不同部署现场，每次迁移最痛的是改配置。本规范把"配置"固化为三层分层模型 + 单一事实源，让任何业务项目套用同一套模式：一处声明、全工程应用、一键体检、一键迁移。
 >
 > 强制度：🔴 必遵。`wl-skills-bd config doctor/init/migrate/fix` + `troubleshoot` 闭环。
 >
@@ -75,7 +75,7 @@ spring:
   cloud:
     nacos:
       config:
-        server-addr: 172.17.8.57:8848                 # 跨客户不一致
+        server-addr: nacos.example.invalid:8848                 # 跨客户不一致
 ```
 
 ### 1.3 L2 环境变量清单（5 套）
@@ -112,30 +112,30 @@ spring:
 
 ## 2. 环境差异矩阵（单一事实源）
 
-每个业务项目在代码库维护一份 `.wl-skills-bd/env-matrix.yml`，记录所有客户×所有环境的差异：
+每个业务项目在代码库维护一份 `.wl-skills-bd/env-matrix.yml`，记录各部署现场与环境的差异。下例使用演示地址和账号，凭据仅记录密钥引用。
 
 ```yaml
 schemaVersion: 1
-project: wl-mdm
+project: demo-mdm
 module: mdm
-current: huaxin                      # 当前激活客户
+current: siteA                      # 当前激活客户
 
 customers:
   internal:                          # 内网
     nacos:
-      host: "172.17.8.57:8848"
-      username: "nacos"
+      host: "nacos.example.invalid:8848"
+      username: "demo_user"
       namespaces: { dev: dev, sit: sit, uat: uat, pre: pre, prod: prod }
     datasource:
       cluster: pt
       type: mysql
-      dev: { host: "db-dev.internal", port: 3306, sid: "hx_ptdb", username: "ptuser" }
-      prod: { host: "db-prod.internal", port: 3306, sid: "hx_ptdb", username: "ptuser" }
+      dev: { host: "db-dev.example.invalid", port: 3306, sid: "demo_db", username: "demo_user" }
+      prod: { host: "db-prod.example.invalid", port: 3306, sid: "demo_db", username: "demo_user" }
     redis:
-      dev: { host: "r-dev.internal", port: 6379 }
-      prod: { host: "r-prod.internal", port: 6379 }
+      dev: { host: "r-dev.example.invalid", port: 6379 }
+      prod: { host: "r-prod.example.invalid", port: 6379 }
     k8s:
-      registry: "harbor.internal/hx-digital"
+      registry: "harbor.example.invalid/demo"
       namespace: "micro-services"
       port: 9101
     secrets:                          # 占位，实际值在 K8s Secret / .env，不进 git
@@ -143,21 +143,21 @@ customers:
       db_password: "K8s Secret: db-secret/password"
       redis_password: "K8s Secret: redis-secret/password"
 
-  huaxin:                             # 华新（当前）
+  siteA:                             # 现场 A（示例）
     nacos:
-      host: "nacos.basic-services"    # K8s 服务名
-      username: "nacos"
+      host: "nacos.example.invalid"    # K8s 服务名
+      username: "demo_user"
       namespaces: { dev: dev, sit: sit, uat: uat, pre: pre, prod: prod }
     datasource:
       cluster: pt
       type: mysql
-      dev: { host: "mysql.basic-services", port: 3306, sid: "hx_ptdb", username: "ptuser" }
-      prod: { host: "mysql.basic-services", port: 3306, sid: "hx_ptdb", username: "ptuser" }
+      dev: { host: "mysql.example.invalid", port: 3306, sid: "demo_db", username: "demo_user" }
+      prod: { host: "mysql.example.invalid", port: 3306, sid: "demo_db", username: "demo_user" }
     redis:
-      dev: { host: "redis.basic-services", port: 6379 }
-      prod: { host: "redis.basic-services", port: 6379 }
+      dev: { host: "redis.example.invalid", port: 6379 }
+      prod: { host: "redis.example.invalid", port: 6379 }
     k8s:
-      registry: "harbor.walsin.com.cn/hx-digital"
+      registry: "registry.example.invalid/demo"
       namespace: "micro-services"
       port: 9101
     secrets:
@@ -173,7 +173,7 @@ customers:
 
 ---
 
-## 3. 迁移工作流（内网 → 华新 → 下一个）
+## 3. 迁移工作流（内网 → 目标现场）
 
 ```bash
 # 1. 声明新客户（编辑 env-matrix.yml 加 newCustomer 段）
@@ -289,7 +289,7 @@ troubleshoot "<错误>"→ 故障关键字诊断（错误码→排查步骤）
 # bootstrap.yml（L1，git，零硬编码）
 spring:
   application:
-    name: ${APP_NAME:wl-mdm}
+    name: ${APP_NAME:demo-mdm}
   cloud:
     nacos:
       config:
@@ -305,11 +305,11 @@ spring:
 # .env.dev（L2，不进 git，.gitignore 排除）
 PROFILES_ACTIVE=dev
 DB_CLUSTER=pt
-NACOS_HOST=172.17.8.57:8848
+NACOS_HOST=nacos.example.invalid:8848
 NACOS_CONFIG_NAMESPACE=dev
-NACOS_USERNAME=nacos
+NACOS_USERNAME=demo_user
 NACOS_PASSWORD=***
-DB_HOST=db-dev.internal
+DB_HOST=db-dev.example.invalid
 DB_PORT=3306
 ```
 
@@ -322,7 +322,7 @@ DB_PORT=3306
 spring:
   cloud:
     nacos:
-      username: ${NACOS_USERNAME:nacos}          # 部分占位 OK
+      username: ${NACOS_USERNAME:demo_user}          # 部分占位 OK
       password: ${NACOS_PASSWORD:DO_NOT_COMMIT}  # ❌ 任意默认密码都会进入 git
 ```
 

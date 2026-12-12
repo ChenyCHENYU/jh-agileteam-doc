@@ -112,7 +112,9 @@ kit（前端）                          bd（后端）
 
 ```bash
 # 后端导出权限码给前端
-wl-skills-bd export-permissions --output docs/SYS_PERMISSION_INFO.md
+wl-skills-bd permissions export wl-contract.json --output reports/SYS_PERMISSION_INFO.md --json
+# 预览后确认写入
+wl-skills-bd permissions export wl-contract.json --output reports/SYS_PERMISSION_INFO.md --plan-hash PLAN_HASH --confirm
 # 前端读取权限码同步菜单/动作
 wl-skills contract compare --frontend api.md --strict
 ```
@@ -134,22 +136,11 @@ bd ServiceTest.java ──→ test quality-analyze  ──→ DI 质量评估
 
 ## 独立闭环
 
-即使没有前端 kit，bd 也能从**已评审需求**独立生成完整后端代码：
+后端可从评审通过的需求独立准备业务契约。先在目标工程[确认安装并准备契约](../quick-start)，再检查计划与生成物。
 
 ```bash
-# 1. 初始化
-npx @agile-team/wl-skills-bd init
-
-# 2. 编写 wl-contract.json（从需求抽取实体+操作+字段）
-
-# 3. 代码生成（三段式安全确认）
 wl-skills-bd codegen validate wl-contract.json
-wl-skills-bd codegen plan     wl-contract.json
-wl-skills-bd codegen apply    wl-contract.json --plan-hash <hash> --confirm
-
-# 4. 质量门
-mvn verify -Pwl-quality
-
-# 5. 审计
-wl-skills-bd validate src/main --format sarif
+wl-skills-bd codegen plan wl-contract.json --json
 ```
+
+核实范围、业务疑点和待覆盖文件，再按[新服务全链路](./new-service)执行确认、审计与本模块的 Maven 质量验证。

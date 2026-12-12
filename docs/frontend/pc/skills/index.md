@@ -1,124 +1,83 @@
 ---
-description: "前端 Skills 基于 @agile-team/wl-skills-kit（<NpmVersion pkg='@agile-team/wl-skills-kit' fallb…"
+description: 在 PC 管理端接入 wl-skills-kit，按任务检查页面、组件、接口契约和平台配置。
 ---
 
-# 前端 Skills 概述
+# PC 前端 Skills {#前端-skills-概述}
 
-前端 Skills 基于 `@agile-team/wl-skills-kit`（<NpmVersion pkg="@agile-team/wl-skills-kit" fallback="2.33.4" />）— 一条命令，将 **14 条编码规范、13 个 AI Skill、34 个 MCP Tool**、编辑器配置、组件文档、通用组件、领域样例导入到 Vue 3 前端项目，让 AI（Copilot / Cursor / Windsurf / Claude Code / Cline / Kiro / Kilo Code / Trae / Qoder / 通用 Agents）**真正理解项目规范**，从 Axure 原型 / 详细设计文档 / 口述需求 → 全流程自动化生成可运行的完整页面代码。
-
-::: tip 确定性场景生成（v2.20 新增）
-领域场景的"结构 + 展示方式"以 **wl-scenario JSON** 描述，由 kit 编译器**确定性渲染**页面（AI 零自由度）：render 单页 0.4~1ms、模型 token 恒为 0（AI 主流程每页约 2 万 token 输入）；`validate` 内置 W1 字节级防漂移（手改产物提交/CI 即拦截），extract/from-spec 支持存量页面提取与 page-spec 零手写引导，全部 pattern 通过往返等价性机器证明（49+26 用例）。CLI：`wl-skills scenario validate/render/extract/verify/from-spec`。
-:::
+`@agile-team/wl-skills-kit` <NpmVersion pkg="@agile-team/wl-skills-kit" fallback="2.33.4" /> 用于 PC Vue 3 管理端。它能把原型和接口约定转成页面实现，也能检查已有代码。移动端请查 [H5 项目约定](/frontend/mobile-h5/skills) 或 [uniApp 基座接入](/frontend/mobile-uniapp/quick-access)。
 
 ## 快速开始
 
+进入目标 PC 工程根目录，确认使用 Node.js 22 或以上版本。已安装 Kit 的项目直接检查现状，保留仓库里的依赖和宿主配置。
+
 ```bash
-# 工程化前置（强制）
-npx @robot-admin/git-standards init
-
-# 安装 AI Skill 体系（在项目根目录执行）
-npx @agile-team/wl-skills-kit
-
-# 预览将写入哪些文件（不实际写入）
-npx @agile-team/wl-skills-kit --dry-run
-
-# 增量更新（仅覆盖有变化的文件）
-npx @agile-team/wl-skills-kit@latest update
-
-# 构建前清理 AI 开发辅助文件（保留组件代码）
-npx @agile-team/wl-skills-kit clean
-
-# Mock 清理（按域或全量）
-npx @agile-team/wl-skills-kit mock-clean --domain <name>
-npx @agile-team/wl-skills-kit mock-clean --all
+pnpm exec wl-skills check
+pnpm exec wl-skills protocol describe
 ```
+
+::: details 新项目尚未接入时，如何预览和初始化？
+
+先向技术经理确认工程需要接入 Kit。以下以 pnpm 和 Codex 为例，在**单个 PC 项目**中运行，别在多项目父目录执行。第一步会写入开发依赖和锁文件，第二步仅预览初始化将修改的文件。
+
+```bash
+pnpm add -D -E @agile-team/wl-skills-kit
+pnpm exec wl-skills init --hosts codex --dry-run
+```
+
+核对预览中的宿主、入口和目标路径，再执行初始化并检查变更。
+
+```bash
+pnpm exec wl-skills init --hosts codex
+pnpm exec wl-skills check
+git diff --stat
+git status --short
+```
+
+:::
+
+### 检查一页订单列表
+
+把示例目录换成实际页面目录，给本次任务分配独立的 `run-id`。读取任务返回的规则，完成修改后在同一目录复扫，用同一标识查看检查记录。
+
+```bash
+pnpm exec wl-skills task "审计订单列表的筛选与分页" --target src/views/orders --run-id orders-filter-01 --json
+pnpm exec wl-skills validate src/views/orders --run-id orders-filter-01 --json
+pnpm exec wl-skills status --run-id orders-filter-01 --json
+```
+
+执行记录能说明哪些工程检查已经运行。筛选条件、翻页和重置的实际行为还要按[订单筛选用例](/views/guide/testing#execution)验证。
 
 ## 包含什么
 
-| 类别              | 数量  | 说明                                                                         |
-| ----------------- | ----- | ---------------------------------------------------------------------------- |
-| **AI Skills**     | 13 个 | prototype-scan / spec-doc-parse / api-contract / page-codegen / business-doc-extract / menu-sync / dict-sync / permission-sync / convention-audit / template-extract / code-fix / standard-env-config / status-column-audit |
-| **MCP Tools**     | 34 个 | 菜单/字典/权限/项目感知/快照蓝图/模板治理/环境标准化/任务观测/通知推送，全清单见下文 |
-| **编码规范**      | 14 条 | 模块化规范（01-工具链 ~ 14-布局容器），AI 自动门控加载                       |
-| **页面模板**      | 9 种  | LIST / FORM_ROUTE / MASTER_DETAIL / TREE_LIST / DETAIL_TABS 等               |
-| **组件 API 文档** | 11 个 | jh-select / jh-date / jh-drag-row / jh-pagination 等                         |
-| **通用组件**      | 7 个  | local 4（c_formModal/c_formSections/c_listModal/c_spliterTitle）+ global 3（C_ParentView/C_TagStatus/C_Tree） |
-| **领域样例**      | 13 个 | 生产域 8 页 + 销售域 5 页                                                    |
-| **编辑器配置**    | 10 个 | Copilot / Cursor / Windsurf / Kiro / Trae / Claude / Roo / Cline / AGENTS / Qoder  |
+| 当前任务 | 查阅 |
+| --- | --- |
+| 从需求或原型生成页面 | [需求与接口设计](/views/guide/detailed-design) · [接口契约](./api-contract) · [页面生成](./page-codegen) |
+| 查找可复用的控件 | [PC 组件目录](/ui-components/) · [平台组件规范](/frontend/pc/13-platform-components) |
+| 检查已有页面 | [规范审计](./convention-audit) · [修复规则](./code-fix) |
+| 核对菜单、数据字典或权限 | [菜单](./menu-sync) · [字典](./dict-sync) · [权限](./permission-sync) |
 
 ## 导入后的项目结构
 
-```text
-你的项目/
-├── .github/
-│   └── copilot-instructions.md       ← AI 主入口（精简 ~320 行）
-├── .wl-skills/
-│   ├── standards/                    ← 14 条模块化规范
-│   │   ├── index.md                  ←   规范门控（任务类型 → 加载哪几条）
-│   │   ├── 01-toolchain.md
-│   │   ├── 02-code-structure.md
-│   │   └── ... (共 14 条，含 14-layout-containers)
-│   ├── skills/                       ← 13 个 AI Skill
-│   │   ├── _registry.md              ←   触发词路由表（单一数据源）
-│   │   ├── _best-practices.md        ←   场景索引（AI 每轮默认加载）
-│   │   ├── _pipeline.md              ←   流水线编排
-│   │   ├── core/
-│   │   │   ├── prototype-scan/       ←   ① 原型扫描（原型线）
-│   │   │   ├── spec-doc-parse/       ←   ② 说明书解析（规范线）
-│   │   │   ├── business-doc-extract/ ←   ③ 业务文档提取（语义级触发）
-│   │   │   ├── api-contract/         ←   ④ 接口约定
-│   │   │   ├── page-codegen/         ←   ⑤ 页面代码生成（含 9 个 TPL-*.md 模板）
-│   │   │   ├── convention-audit/     ←   ⑥ 规范审计
-│   │   │   ├── template-extract/     ←   ⑦ 模板提取
-│   │   │   └── status-column-audit/  ←   ⑬ 存量字典列 → 语义自动判色 Tag
-│   │   ├── sync/
-│   │   │   ├── menu-sync/            ←   ⑧ 菜单同步
-│   │   │   ├── dict-sync/            ←   ⑨ 字典同步
-│   │   │   ├── permission-sync/      ←   ⑩ 权限同步（角色+授权+动作）
-│   │   │   ├── _mcp-guardrail.md     ←   MCP 公共护栏（L0~L4 自愈剧本）
-│   │   │   └── env.local.json        ←   统一环境配置（gitignore）
-│   │   └── ops/
-│   │       ├── code-fix/             ←   ⑪ 受控自动修复
-│   │       └── standard-env-config/  ←   ⑫ 环境标准化/迁移（scan → plan → apply → verify）
-│   ├── contracts/                    ← 独立 API 契约（contract 命令产出）
-│   └── templates/                    ← 模板资产（Blueprint / TPL）
-├── docs/                             ← 11 个平台组件 API 文档
-├── mock/
-│   └── _utils.ts                     ← Mock 共享工具（pageResult/ok/paginate）
-├── src/components/                   ← 全局 + 按需 + 远程组件
-└── demo/                             ← 13 个领域样例页面
-```
+默认 `compact` 模式只在仓库保存所选宿主入口和 `.wl-skills/state/kit/` 状态。规则、模板和 Skill 从本地安装的包按需读取。存量工程可能保留完整的 `.wl-skills/` 目录，升级前先核对项目现用模式。
 
 ## 技术栈
 
+下表是已有 PC 工程的一种配置，具体以目标项目的依赖和同类页面为准。
+
 | 层面     | 技术                                           |
 | -------- | ---------------------------------------------- |
-| 框架     | Vue 3.2 + Vite + TypeScript                    |
+| 框架     | Vue 3 + Vite + TypeScript                    |
 | UI       | Element Plus + @jhlc/jh-ui + @jhlc/common-core |
 | 状态     | Pinia                                          |
 | 样式     | Windi CSS + SCSS                               |
 | 架构     | Module Federation 子应用                       |
 | 页面模式 | AbstractPageQueryHook 配置化驱动               |
 
-## 多编辑器支持（10 种）
+## 多编辑器支持 {#多编辑器支持-10-种}
 
-安装后自动生成 10 个编辑器配置文件，内容统一来自 `copilot-instructions.md`（单一源头）：
+`--hosts` 选择实际使用的编辑器。先运行 `pnpm exec wl-skills init --help` 核对本地版本支持的宿主，再用 `--dry-run` 预览。需要 MCP 时按项目约定额外配置 `--mcp`。打开编辑器后，用上面的页面任务确认规则是否被加载。
 
-| AI 工具                      | 规范加载 | Skill 自动调度        |
-| ---------------------------- | -------- | --------------------- |
-| **GitHub Copilot** (VS Code) | ✅ 自动  | ✅ 原生 Skill 识别    |
-| **Cursor**                   | ✅ 自动  | ✅ 注册表 `read_file` |
-| **Windsurf (Cascade)**       | ✅ 自动  | ✅ 注册表 `read_file` |
-| **Kiro**                     | ✅ 自动  | ✅ 注册表 `read_file` |
-| **Trae**                     | ✅ 自动  | ✅ 注册表 `read_file` |
-| **Claude Code / CLI**        | ✅ 自动  | ✅ 注册表 `read_file` |
-| **Roo Code / Cline**         | ✅ 自动  | ✅ 注册表 `read_file` |
-| **Qoder**                    | ✅ 自动  | ✅ 注册表 `read_file` |
-| **通用 Agents**              | ✅ 自动  | ✅ AGENTS.md 加载     |
-
-> v2.0 起，所有编辑器的编码规范 + Skill 调度均为**自动加载（零配置）**；`env.local.json` 填写一次，`menu-sync` / `dict-sync` 自动共用同一配置。
-
-## 13 个 Skill 速览
+## 常用 Skill 速览 {#_13-个-skill-速览}
 
 | #  | Skill              | 触发关键词                           | 用途                                   |
 | -- | ------------------ | ------------------------------------ | -------------------------------------- |
@@ -151,7 +110,9 @@ npx @agile-team/wl-skills-kit mock-clean --all
 
 ---
 
-## 34 个 MCP Tools（权威清单）
+## 常用 MCP 工具 {#_34-个-mcp-tools-权威清单}
+
+以项目的 `pnpm exec wl-skills protocol describe` 输出为准。涉及写入时先查询并预览变更，按项目授权流程确认后再执行。
 
 | 类别 | Tool | 能力 | 关联 Skill |
 |------|------|------|----------|
@@ -219,7 +180,7 @@ v2.16.1 起新增统一表单能力，支持大表单中混合必填/非必填�
 ## 伴生工程
 
 - 后端 Skills：[wl-skills-bd](/backend/skills/)（契约驱动代码生成 + 数据库事实源治理）
-- 测试工程：[wl-skills-test](/views/testing/)（13 Skill + 25 条审计规则 + 3+1 个执行器 + 23 MCP）
+- 测试工程：[wl-skills-test](/views/testing/)（用例、执行证据和测试门禁）
 - 视觉一致性：[wl-skills-ui](/views/styling/wl-skills-ui)
 - 产品设计：[wl-skills-design](/views/ai-workflow/design-skills)
 - 后端使用指南：[后端 Skills 使用指南](/backend/skills/usage-guide)

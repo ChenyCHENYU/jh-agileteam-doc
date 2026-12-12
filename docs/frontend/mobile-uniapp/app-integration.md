@@ -19,7 +19,7 @@ wl-mbase App 采用**原生基座 + 远程 H5 子应用**形态：
   ↓ @robot-h5/core（子应用依赖）
   ↓ uni.webview SDK（uni.webview.1.5.8.js）
   ↓ uni.postMessage（子 → 基座）
-  ↓ wl-mbase App 能力白名单校验 + 定位/选图/扫码/持久化续传（基座原生调用）
+  ↓ wl-mbase 校验注册应用、来源和能力名，调用 App 原生能力
   ↓ evalJS 派发 mbase:bridge-result（基座 → 子）
   ↓ @robot-h5/core 返回统一结果给业务代码
 ```
@@ -65,11 +65,13 @@ Robot_H5 子应用升级 `@robot-h5/core` 到 `1.2.0+`：
 pnpm add @robot-h5/core@^1.2.0
 ```
 
-同时在 `h5.config.ts` 配置精确的门户 `origin` 与业务域名自托管的 `appSdkUrl`。不要在 `index.html` 静态注入 SDK；Core 只会在 App/PDA 首次通信时加载，普通 H5、微信与钉钉不下载、不执行。完整配置见[集成文档：App/PDA 双向返回导航](./integration#app-pda-双向返回导航-单头部规则适用于所有宿主)。
+同时在 `h5.config.ts` 配置精确的门户 `origin` 与业务域名自托管的 `appSdkUrl`。Core 在 App/PDA 首次通信时按需加载 WebView SDK。[配置示例](./integration#app-pda-双向返回导航-单头部规则适用于所有宿主)
 
-### 2.2 业务调用方式（零改动）
+<a id="_2-2-业务调用方式-零改动"></a>
 
-原有业务调用**完全不变**，core 自动适配容器：
+### 2.2 通过 Core 调用
+
+Core 自动识别 App/PDA 容器，业务页面在按钮事件中调用 Hook 提供的方法。
 
 ```ts
 import { useLocation, useCamera, useQrScanner } from '@robot-h5/core'
@@ -80,17 +82,15 @@ const location = await getCurrentPosition()
 // → { latitude, longitude, accuracy, coordinateSystem, provider, sampleCount, ... }
 
 // 拍照
-const { takePhoto } = useCamera()
-const { images } = await takePhoto({ max: 1 })
-// → { images: string[] }（base64 dataURI）
+const { capture, error: cameraError } = useCamera({ source: 'camera' })
+const photo = await capture() // File | null
 
 // 扫码
-const { scan } = useQrScanner()
-const { text } = await scan({ type: 'qrCode' })
-// → { text: string }
+const { scan, error: scanError } = useQrScanner()
+const text = await scan({ type: 'all' }) // string | null
 ```
 
-上面“零改动”仅指原有定位、拍照和扫码。相册与断点续传是新增的显式能力：未调用时不影响旧页面；需要使用时通过 `@robot-h5/core/bridge` 的 `invokeMbaseCapability` 调用 2.3/2.6 节所列 v1 能力。页面交互、业务上传接口与任务状态仍由子应用负责。
+拍照或扫码返回 `null` 时，通过对应的 `error.value` 读取错误。扫码类型可选 `qrcode`、`barcode`、`all`。相册和断点续传按需通过 `@robot-h5/core/bridge` 的 `invokeMbaseCapability` 调用。页面交互、业务上传接口与任务状态由子应用负责。
 
 ::: warning 禁止事项
 
@@ -156,7 +156,7 @@ window.addEventListener('mbase:bridge-result', (event: CustomEvent) => {
 | `scan`                     | 扫一扫                        | `{ type?: 'qrCode'\|'barCode'\|'all' }` → `{ text }`                          |
 | `debugInfo`                | 获取诊断信息                  | `{}` → App 版本、环境、平台和定位提供方                                       |
 
-`chooseImagePersist / takePhotoPersist / uploadPendingPhotos / previewPendingPhoto / releasePendingPhotos` 是钉钉 iframe 保存虚拟路径的 H5 专用契约，不进入 App 能力白名单。App 新增页可直接持有原生选择得到的文件；需要跨断网或跨重启保留时使用 `resumable*` 私有文件队列。
+`chooseImagePersist / takePhotoPersist / uploadPendingPhotos / previewPendingPhoto / releasePendingPhotos` 由钉钉 H5 能力桥提供。App 新增页可直接持有原生选择得到的文件；需要跨断网或跨重启保留时使用 `resumable*` 私有文件队列。
 
 ### 2.5 定位坐标系说明（务必理解）
 
@@ -201,41 +201,13 @@ App/PDA 的头部统一由基座原生导航栏显示。子应用识别 `mbase_h
 
 ---
 
-## 三、能力白名单配置（基座侧）
+<a id="三、能力白名单配置-基座侧"></a>
 
-每个子应用能调用的能力**必须显式声明**，在 `src/config/portal-apps.ts` 的 `capabilities` 字段配置：
+## 三、子应用调用宿主能力
 
-```ts
-{
-  id: 'safety',
-  name: '智慧安全',
-  capabilities: [
-    'takePhoto',
-    'takePhotoAndUpload',
-    'chooseImage',
-    'chooseImageAndUpload',
-    'resumableChooseAndUpload',
-    'resumableList',
-    'resumableResume',
-    'resumablePause',
-    'resumableCancel',
-    'getLocation',
-    'debugInfo',
-  ],
-  //                                ↑ 不含 'scan' → 该应用无法扫码
-}
-```
+在当前环境启用并支持 App 的注册子应用，通过 WebView 地址、应用标识和桥接协议校验后，即可调用 App/PDA 已提供的能力。子应用注册后直接接入 Core 或 v1 桥接协议，无需逐项申请扫码、拍照或定位授权。
 
-**当前各应用白名单**：
-
-| 应用     | 拍照/相册 | 整文件上传 | 断点续传 | 定位 | 扫码 | 诊断 |
-| -------- | :-------: | :--------: | :------: | :--: | :--: | :--: |
-| 智慧安全 |    ✅     |     ✅     |    ✅    |  ✅  |  ❌  |  ✅  |
-| 智慧安防 |    ✅     |     ✅     |    ✅    |  ✅  |  ✅  |  ✅  |
-| 智慧设备 |    ✅     |     ✅     |    ✅    |  ✅  |  ✅  |  ✅  |
-| 智慧环保 |    ❌     |     ❌     |    ❌    |  ❌  |  ❌  |  ✅  |
-
-> 新增能力必须按应用显式增加，**不能改为全局放开**。未声明 `capabilities` 的应用只能调用 `debugInfo`。
+能力执行依赖设备、原生包配置和系统权限。摄像头扫码走 `scan`；PDA 硬件扫描头按设备的输出方式接入。录音会话仅允许发起应用及其用户停止或取消，续传任务仍按用户、子应用和来源隔离。
 
 ---
 
@@ -248,7 +220,7 @@ App/PDA 的头部统一由基座原生导航栏显示。子应用识别 `mbase_h
 | 1   | 子 WebView URL 必须匹配已注册 `mpPath` 和 `appId` | 拒绝调用                        |
 | 2   | `source/type/id/api/protocol/host` 必须合法       | 丢弃消息                        |
 | 3   | 请求载荷 UTF-8 字节 ≤ 64 KiB                      | 丢弃消息                        |
-| 4   | 应用只能调用白名单内能力                          | 返回 `capability_denied`        |
+| 4   | 应用须在当前环境启用并支持 App，能力名须已实现    | 返回 `capability_denied`        |
 | 5   | 重复请求 ID 复用同一结果（防重复拍照/定位）       | 返回缓存结果                    |
 | 6   | 拍照直传只允许子应用同源地址                      | 返回 `upload_origin_denied`     |
 | 7   | 每次调用复核 WebView 当前 URL                     | 跳出注册路径立即停止            |
@@ -474,10 +446,10 @@ App 启动完成后延迟检查 / 设置页手动检查
 源码清单位于 `public/app-updates/manifest.json`，H5 构建后发布到：
 
 ```text
-SIT  https://ytiop-sit.walsin.com.cn/mbase/app-updates/manifest.json
-UAT  https://ytiop-uat.walsin.com.cn/mbase/app-updates/manifest.json
-PRE  https://ytiop-pre.walsin.com.cn/mbase/app-updates/manifest.json
-PRD  https://ytiop-prd.walsin.com.cn/mbase/app-updates/manifest.json
+SIT  https://mobile-sit.example.com/mbase/app-updates/manifest.json
+UAT  https://mobile-uat.example.com/mbase/app-updates/manifest.json
+PRE  https://mobile-pre.example.com/mbase/app-updates/manifest.json
+PRD  https://mobile-prd.example.com/mbase/app-updates/manifest.json
 ```
 
 清单包含 `development/sit/uat/pre/production` 五个通道和 Android/iOS 两个平台。仓库默认全部为 `enabled: false`，因此首次部署不会误触发升级。各环境 App 只读取自己的 `VITE_ENV` 通道；开发基座默认关闭在线升级。
@@ -486,7 +458,7 @@ PRD  https://ytiop-prd.walsin.com.cn/mbase/app-updates/manifest.json
 
 ```powershell
 $response = Invoke-WebRequest `
-  'https://ytiop-sit.walsin.com.cn/mbase/app-updates/manifest.json' `
+  'https://mobile-sit.example.com/mbase/app-updates/manifest.json' `
   -UseBasicParsing
 $response.Headers['Content-Type']
 $response.Content | ConvertFrom-Json
@@ -513,7 +485,7 @@ pnpm app:update:release -- `
   --platform android `
   --version 1.0.1 `
   --code 101 `
-  --url https://ytiop-sit.walsin.com.cn/mbase/app/android/1.0.1/wl-mbase.apk `
+  --url https://mobile-sit.example.com/mbase/app/android/1.0.1/wl-mbase.apk `
   --file D:\release\wl-mbase-sit-1.0.1.apk `
   --notes "修复定位稳定性|优化应用加载体验"
 ```

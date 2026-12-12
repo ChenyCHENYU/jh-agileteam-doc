@@ -18,12 +18,12 @@ jh4j create
 
 | 创建方式 | 行为 |
 | --- | --- |
-| **快速创建（推荐）** | 直接使用模板推荐项目名与配置，立即生成，不再提问 |
+| **快速创建（推荐）** | 沿用已传入的项目名，缺少时按终端提示确认，其他配置用模板推荐值 |
 | **自定义创建** | 展开项目名、标题、端口、联调地址等输入框；每个都带可编辑默认值，回车接受、输入覆盖 |
 
 自定义创建中模块标识会自动从项目名推导为小写短横线格式；标题、端口、URL 在输入时就地校验。
 
-创建完成后会显示**结果面板**，分区列出技术栈、核心包、Git 与代码质量规范、多环境配置、开发地址、联调地址、依赖状态和下一步命令。需要后续调整时，直接修改项目中的 `project.config.json`、`.npmrc` 和 `.env*` 文件。
+创建完成后会显示**结果面板**，分区列出技术栈、核心包、Git 与代码质量规范、多环境配置、开发地址、联调地址、依赖状态和下一步命令。需要后续调整时，PC 可查 `project.config.json` 和 `.env.local`，H5 查 `build/app-profiles.json` 与 `build/environments.json`。
 
 ---
 
@@ -89,7 +89,7 @@ jh4j create jh4j-ui-orders --yes --config ./project-input.json
 jh4j create jh4j-ui-orders --yes --dry-run
 ```
 
-`--dry-run` 会完成模板解析和参数校验，但**不会创建项目目录**，便于在发版或批量初始化前确认将要生成的内容。
+`--dry-run` 会解析模板并校验参数，跳过初始化脚本和目标目录创建。远程模板仍可能写入本机缓存，显式传入 `--save-config` 仍会保存参数文件。检查实际标签、提交、目标目录和安装选项，确认后再执行创建。
 
 ---
 
@@ -109,7 +109,7 @@ jh4j create jh4j-ui-orders --yes --skip-git
 jh4j create jh4j-ui-orders --yes --no-standards
 ```
 
-PC 与移动端模板默认启用 `git-standards` 能力（Commitizen、Commitlint、Husky、ESLint、Prettier、lint-staged）。创建时不再重复确认；需要关闭时使用 `--no-standards`。
+PC 与移动端模板默认启用 `git-standards` 能力（Commitizen、Commitlint、Husky、ESLint、Prettier、lint-staged）。自定义创建时可选择是否启用，差异见[各端的锁文件与提交工具](./faq#关闭完整-git-与代码质量规范)。
 
 ---
 
@@ -127,6 +127,9 @@ PC 与移动端模板默认启用 `git-standards` 能力（Commitizen、Commitli
 | `--source <path-or-url>` | 强制使用指定模板目录、Git 地址或压缩包 |
 | `--ref <branch-or-tag>` | 覆盖 Catalog 为模板配置的默认分支或标签 |
 | `--config <json-file>` | 从 JSON 文件读取创建参数 |
+| `--local-template` | 使用工作区中已检出的对应模板，供本地联调 |
+| `--offline` | 使用已有缓存或本地来源，和 `--no-cache` 互斥 |
+| `--no-input` / `--json` | 非交互执行 / 输出结构化生成结果 |
 | `--dry-run` | 校验并展示生成计划，不写入项目目录 |
 | `--install` | 创建完成后自动安装依赖；默认不安装 |
 | `--skip-install` | 明确不安装依赖，兼容旧命令 |
@@ -159,8 +162,9 @@ CLI **不会**直接在目标目录边下载边修改。创建过程先在当前
 
 ## 下一步
 
-- 项目生成后第一件事：安装五包工程能力（PC：[wl-skills-kit](/frontend/pc/skills/) · 移动端：[wl-skills-test](/views/testing/) 等按需）；后端模板接入后对应 [wl-skills-bd](/backend/skills/)
-- 项目生成后如何对接模板：[PC 模板概览](/frontend/pc/) / [移动端 H5 概览](/frontend/mobile-h5/)
+- 首次运行先按[目标工程的包源和锁文件](/frontend/quick-start/getting-started)安装依赖，验证 `pnpm dev`。
+- PC 业务工程按[PC 架构与联调](/frontend/pc/)接入已有平台。工程已接入 Kit 时再查[PC Skills](/frontend/pc/skills/)。
+- H5 业务工程按[运行预设](/frontend/mobile-h5/#环境配置)选择独立或宿主模式，开发时使用[H5 内置 Skill](/frontend/mobile-h5/usage-guide)。
 - 查看命令全集：[命令参考](./commands)
 - 模板从哪来、如何缓存：[模板来源 & Catalog](./templates)
 - CLI 与模板版本策略：[版本说明与升级](./upgrade)

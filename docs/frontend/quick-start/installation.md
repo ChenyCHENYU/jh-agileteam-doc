@@ -24,14 +24,16 @@ description: "工欲善其事，必先利其器。本章节介绍如何一键同
 #### 快速开始
 
 ```bash
-# Step 1：全局安装
+# 首次使用且需要全局命令时安装
 npm i -g @agile-team/vscode-config
 
-# Step 2：一键同步团队配置（交互式选择编辑器和模式）
-vscode-config install
+# 先预览将同步到编辑器的设置和扩展
+vscode-config install --dry-run
 ```
 
-> **就这两步。** 工具会自动检测已安装的编辑器、拉取远程配置、安装 44 个团队插件，并在安装前自动备份你的现有配置。
+预览后，已有个人配置时用 `vscode-config install --mode merge`，同名设置会被覆盖。新机器需要整套团队配置时再用 `vscode-config install`。
+
+> 工具会自动检测已安装的编辑器、拉取远程配置、安装 44 个团队插件，并在安装前自动备份你的现有配置。
 
 #### 核心特性
 
@@ -57,7 +59,6 @@ vscode-config install --editor all                 # 同步所有编辑器
 vscode-config install --mode merge                 # 合并模式，保留个人设置
 vscode-config install --source gitee --timeout 120 # 内网/网络差时用
 vscode-config install --dry-run                    # 预览，不实际写入
-vscode-config install --force                      # 跳过确认强制安装
 ```
 
 | 选项 | 说明 | 默认 |

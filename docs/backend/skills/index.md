@@ -60,7 +60,7 @@ L6 人工卡口    DDL/数据、权限发布、环境部署、破坏性 API、�
 `wl-contract.json` 是资源级生成事实。契约缺外部路径、权限、数据库、迁移恢复或字段语义时**阻断**，不能用模板默认值掩盖未知事实。
 
 ```bash
-cp .github/templates/examples/feature-category.contract.json wl-contract.json
+# 根据已评审的业务契约运行，已有项目沿用对应模块文件
 wl-skills-bd codegen validate wl-contract.json
 wl-skills-bd codegen plan    wl-contract.json --json
 wl-skills-bd codegen apply   wl-contract.json --plan-hash <sha256> --confirm
@@ -140,7 +140,7 @@ wl-skills-bd task --list             # 列出 8 种任务
 | audit | readonly | 审计/体检 | B1-B32 |
 | config-op | config | 配置/连不上 | config-doctor |
 
-> `task` 只读、不写文件；`task --apply` 会被明确拒绝，避免出现第二套无事务写入器。增量需求先更新 `wl-contract.json`，再走 codegen `planHash + --confirm + 回滚`。
+> 只读判定用 `route` 或 `explain`。`task` 会记录任务计划和预检证据。代码写入仍需单独预览、核对计划和确认。
 
 ## 模块目录与精准上下文（v0.15）
 
@@ -158,10 +158,12 @@ Catalog 阻断重复契约、服务类、API 路由、权限码、表写归属�
 把"配置管理 + 环境迁移 + 故障排查"标准化为工程级闭环：一处声明（env-matrix）、全工程应用、一键体检、一键迁移、一键排查。
 
 ```bash
-wl-skills-bd config init   --project wl-sale --module sale --port 10000 --db-cluster cx --json
+wl-skills-bd config init   --project demo-sale --module sale --port 10000 --db-cluster cx --json
 wl-skills-bd config doctor            # L0~L8 静态体检
 wl-skills-bd config doctor --probe    # + DB/Redis/Nacos TCP 连通性探测
-wl-skills-bd config migrate --to huaxin --apply --plan-hash <hash> --confirm
+wl-skills-bd config migrate --to siteA --plan  # 目标须已登记在环境矩阵
+# 确认迁移范围后，以本次计划哈希执行
+wl-skills-bd config migrate --to siteA --apply --plan-hash PLAN_HASH --confirm
 wl-skills-bd troubleshoot "Communications link failure"
 ```
 
@@ -205,7 +207,6 @@ wl-skills-bd test gen      wl-contract.json --output src/test/java/.../XxxServic
 
 ```bash
 wl-skills-bd db drift --snapshot snapshot.json   # 线上结构对账（不连接数据库）
-wl-skills-bd db executed --table t_xxx --approval-ref JIRA-123   # DDL 执行回执入账本
 wl-skills-bd db ledger                           # 审计 DDL 执行账本
 wl-skills-bd db preview wl-contract.json         # DDL 预览 + 基线门禁 + 环境执行通道
 ```
@@ -250,7 +251,7 @@ wl-skills-bd db preview wl-contract.json         # DDL 预览 + 基线门禁 + �
 
 ## 18 个 MCP 工具
 
-写工具默认停在 plan/preview；apply 必须显式确认。Cursor、VS Code、Kiro、Copilot、Claude Code 和通用 Agents 的配置随 `init` 安装。
+写工具默认停在 plan/preview；apply 必须显式确认。按项目选择宿主入口。默认 compact 模式下 MCP 关闭，启用时需项目本地依赖。
 
 | 工具 | 写入 | 作用 |
 |---|:---:|---|
@@ -275,6 +276,7 @@ wl-skills-bd db preview wl-contract.json         # DDL 预览 + 基线门禁 + �
 
 ## Java 质量门（J1~J8）
 
+以下命令用于已在当前模块或父 POM 接入 `wl-quality` 的工程。先查 `mvn help:all-profiles`，再按实际插件执行记录与报告验收。
 ```bash
 mvn verify -Pwl-quality
 ```
@@ -320,16 +322,9 @@ wl-skills-bd contract diff wl-contract.json \
 
 ## 快速开始
 
-```bash
-# 要求 Node.js >= 22；v0.30 起 init 默认预览，确认写入需 --plan-hash <hash> --confirm
-npx @agile-team/wl-skills-bd init
-npx @agile-team/wl-skills-bd doctor
-npx @agile-team/wl-skills-bd validate src/main --format sarif --output reports/backend.sarif
-```
-
-`init` 写入受管 manifest，重复执行不盲目覆盖本地修改；v0.31 起共享资产（AGENTS.md / MCP 配置）按贡献哈希合并，`--force` 只更新本包贡献。用 `diff` 查看漂移，`check` 验证安装完整性，`update` 增量升级，`clean --dry-run` 预览可清理资产。
+新接入项目从[后端快速上手](../quick-start)开始，预览并确认安装范围，核对 `check` 与 `doctor` 结果。默认安装将示例与模板保留在执行包里。[准备契约](../quick-start#_1-准备契约) · [登记 DDL 回执](./db-governance#ddl-receipt)
 
 ## 伴生工程
 
-- 前端工程脚手架：[wl-skills-kit](/frontend/pc/skills/)
+- PC 端工程规范：[wl-skills-kit](/frontend/pc/skills/)
 - 前端视觉能力：[wl-skills-ui](/views/styling/wl-skills-ui)

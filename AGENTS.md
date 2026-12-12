@@ -4,7 +4,7 @@
 
 ## 必跑命令
 
-- 改动任何内容后：`pnpm build`（typecheck + 数据生成 + 六类前置校验 + SSG + 三类后置校验，全过才算完成）
+- 改动任何内容后：`pnpm build`（类型检查、头像本地化、导航/版本/团队数据/链接检查、静态构建、站点地图/体积/锚点检查）
 - 仅改文档内容时的快速自检：`pnpm check:links && pnpm check:sidebar`
 - 本地起服务预览：`pnpm dev`（端口 8866）
 
@@ -22,7 +22,7 @@
 
 - 中文文档；代码/命令/路径用反引号
 - 历史变更用" vX.Y.Z 起…"表述（允许保留），当前状态禁止写死版本号
-- 新页面：加入 `sidebar.ts`（无侧边栏入口的页面是孤儿页，check 不拦但审查会拦）
+- 新页面：加入 `sidebar.ts`，或按现有导航结构加入 `nav.ts`。迁移旧页使用 `noindex` 和 `search: false`，并提供新页链接。
 - 提交：Conventional Commits；不使用 `--no-verify` 跳过检查
 
 ## 已知陷阱
