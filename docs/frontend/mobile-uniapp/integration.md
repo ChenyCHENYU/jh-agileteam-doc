@@ -27,7 +27,7 @@ outline: 2
 | 需要做到什么 | 直接查看 |
 | --- | --- |
 | 选择通知、待办、平台审批或泛微流程的展示方式 | [消息类型及配置总览](#message-types) |
-| 手机只读正文，电脑可以打开业务页 | [只配 PC 地址](#message-pc-only) |
+| 手机只看正文，电脑可以查看或办理 | [普通通知](#message-pc-only) · [待办只读预览](#message-task-preview) |
 | 手机打开普通通知或待办，办理后移出待办列表 | [选择消息类型](#message-routing) · [发送与回写](#message-publish) |
 | 钉钉进入指定列表、直接审批或打开子应用 | [卡片地址、编码和返回](#钉钉消息单点跳转) |
 | 审批中查看单据，选择按钮或「详细信息」页签 | [动火作业两种写法](#approval-business-display) · [子应用只读适配](#approval-embed) |
@@ -695,19 +695,21 @@ async function bootstrap(requestedRoute?: string) {
 | :--: | --- | --- | --- |
 | 1 | 普通纯通知 | `type=1`，`showUrl` 留空，填写标题和正文 | 基座弹出正文，展示后标为已读。PC 可单独配置 `pcShowUrl` |
 | 2 | 有业务页面的通知 | `type=1`，`showUrl` 填移动详情路由 | WebView 打开子应用，导航成功后标为已读 |
-| 3 | 非审批业务待办 | `type=2`，`showUrl` 填移动办理路由 | WebView 打开办理页，业务办结并回写后移入已办 |
-| 4 | 平台审批待办 | `tempNo=FLOW_COMMENTS`，提供实例 ID 和待办 ID | 打开基座审批详情，按当前节点权限办理 |
-| 5 | 平台审批驳回 | `tempNo=FLOW_REFUSE`，提供实例 ID 和待办 ID | 打开基座审批详情，退回发起节点且有办理权限时可重新发起 |
-| 6 | 平台审批结果通知 | `tempNo` 为 `FLOW_END`、`FLOW_OTHERS_PASS` 或 `FLOW_OTHERS_REFUSE`，提供实例 ID | 打开基座只读审批详情 |
-| 7 | 平台审批完整业务表单 | 发起流程时将移动单据地址填入 `mobileBusinessUrl` | 点「业务页面」按钮，在独立 WebView 中查看完整单据 |
-| 8 | 平台审批内嵌业务表单 | 在 `mobileBusinessUrl` 查询串加 `portal_embed=approval-detail`，子应用适配只读内嵌 | H5、钉钉增加「详细信息」Tab，保留「业务页面」按钮。App/PDA、微信小程序使用按钮 |
-| 9 | 泛微审批消息 | `resourceType=1001`，`showUrl` 填 `/sp/workflow/flowpage/view/<流程页面ID>` | 经同环境 `/weaver/` 免登。H5、钉钉在覆盖层打开泛微原页，App 打开独立页面，微信小程序提示换端 |
+| 3 | 非审批业务待办，手机办理 | `type=2`，`showUrl` 填移动办理路由 | WebView 打开办理页，业务办结并回写后移入已办 |
+| 4 | 非审批业务待办，手机只看正文 | `type=2`，`showUrl` 留空，`content` 填有效正文。可另配 `pcShowUrl` | 弹出「待办详情」，只读、可复制。查看不改变状态，办结后可在「已办」回看 |
+| 5 | 平台审批待办 | `tempNo=FLOW_COMMENTS`，提供实例 ID 和待办 ID | 打开基座审批详情，按当前节点权限办理 |
+| 6 | 平台审批驳回 | `tempNo=FLOW_REFUSE`，提供实例 ID 和待办 ID | 打开基座审批详情，退回发起节点且有办理权限时可重新发起 |
+| 7 | 平台审批结果通知 | `tempNo` 为 `FLOW_END`、`FLOW_OTHERS_PASS` 或 `FLOW_OTHERS_REFUSE`，提供实例 ID | 打开基座只读审批详情 |
+| 8 | 平台审批完整业务表单 | 发起流程时将移动单据地址填入 `mobileBusinessUrl` | 点「业务页面」按钮，在独立 WebView 中查看完整单据 |
+| 9 | 平台审批内嵌业务表单 | 在 `mobileBusinessUrl` 查询串加 `portal_embed=approval-detail`，子应用适配只读内嵌 | H5、钉钉增加「详细信息」Tab，保留「业务页面」按钮。App/PDA、微信小程序使用按钮 |
+| 10 | 泛微审批消息 | `resourceType=1001`，`showUrl` 填 `/sp/workflow/flowpage/view/<流程页面ID>` | 经同环境 `/weaver/` 免登。H5、钉钉在覆盖层打开泛微原页，App 打开独立页面，微信小程序提示换端 |
 
-普通消息（第 1–3 行）使用非 `FLOW_*` 模板。平台审批（第 4–6 行）通过消息 `showUrl` 传流程参数。第 7、8 行是审批详情的展示选项，读取 `flowInstance.mobileBusinessUrl`。
+普通通知和业务待办用 `type` 区分。平台审批通过 `FLOW_*` 模板和 `showUrl` 中的流程参数打开。审批详情内展示完整表单时，读取 `flowInstance.mobileBusinessUrl`。
+
 
 <!-- #endregion message-types -->
 
-**站内点击**以移动端 [`listMy`](#message-api) 的单条记录为准。先看 `tempNo` 是否以 `FLOW_` 开头，再依次判断普通纯通知、[泛微流程](#weaver-message)、普通业务页面。普通消息用 `type` 区分通知和待办，`resourceType` 用于分类。`type=2` 缺 `showUrl` 会提示配置错误，不会转成纯通知。
+**站内点击**以移动端 [`listMy`](#message-api) 的单条记录为准。`FLOW_*` 优先进入审批。普通消息无移动地址时，按[通知或待办](#message-pc-only)展示正文。泛微流程走[泛微免登](#weaver-message)。普通业务跳转只读 `showUrl`，不会打开 PC 地址。
 
 **钉钉卡片**单独选择[消息列表、业务页或审批详情](#钉钉消息单点跳转)。例如，环保待办可以从卡片先进入待办列表，再点消息打开 `showUrl`，也可以从卡片直接进入办理页。
 
@@ -723,7 +725,9 @@ async function bootstrap(requestedRoute?: string) {
 
 <a id="message-pc-only"></a>
 
-#### 电脑有业务页，手机只提醒
+<a id="电脑有业务页-手机只提醒"></a>
+
+#### 手机只看正文，如何选择通知或待办
 
 **只需要告知用户**时，选普通通知模板，PC 保留 `pcShowUrl`，手机不填 `showUrl`。以下是移动列表期望返回的字段示例，PC 地址按业务系统实际路由替换。
 
@@ -741,16 +745,43 @@ async function bootstrap(requestedRoute?: string) {
 }
 ```
 
-**仍需在电脑办理**时，保留原待办及办结回写。若手机只需知会，先与平台确认原待办支持仅投 PC，再单独发送移动普通通知。不要直接改共用待办模板，否则原待办的接收和办结流程也会受影响。已读只表示看过消息。
+<a id="message-task-preview"></a>
+
+#### 电脑办理，手机查看同一条待办
+
+保留普通待办模板 `type=2` 和原有的办结回写，确保移动端能查询到这条记录。`showUrl` 留空，在 `content` 写明任务、单号和办理入口。PC 如有办理页面，单独填 `pcShowUrl`。无需另发通知。
+
+以下为移动列表响应示例。模板编码、分类和 PC 路径按业务系统替换。
+
+```json
+{
+  "id": "345679",
+  "tempNo": "DEVICE_REPORT_CHECK",
+  "type": "2",
+  "resourceType": "1",
+  "title": "设备月报待核对",
+  "content": "月报单号：SB-202612-01\n请在电脑端进入设备管理，核对本月报表。",
+  "showUrl": null,
+  "pcShowUrl": "/device/report/check?id=789",
+  "handled": false,
+  "hasRead": null
+}
+```
+
+- **站内**　从消息列表、搜索结果或顶部单条提醒打开，只显示正文、复制和关闭。查看不调用标读或办结接口，待办数量保持不变。业务服务[回写办结](#oams-business-apis)后，刷新列表，在「已办」打开同一条记录显示「已办详情」。
+- **钉钉**　卡片打开对应的待办列表。例如通用业务分类为 `1` 时，中转页使用 `?target=message&resourceType=1&messageType=2`，再点该条待办查看正文。没有移动办理页时，不启用 `ddOpenDirectly=true`。
+- **需要手机办理**　将已发布的移动路由写入 `showUrl`。有地址时优先打开业务页，错误地址仍显示诊断。
 
 | 同一条记录中看到的值 | 应如何处理 |
 | --- | --- |
 | `type` 为 `1` 或 `"1"`，普通模板，`showUrl` 缺省、`null`、空串或纯空白 | 符合正文弹窗条件。`pcShowUrl` 可保留，移动端不会打开它 |
-| `type=2`、缺失或无法识别，`showUrl` 为空 | 查模板类型和列表序列化。缺少地址不会自动把待办转成通知 |
+| 普通业务 `type=2` 或 `"2"`，`showUrl` 缺省、`null`、空串或纯空白 | `content` 必须为非空白字符串。正文也为空时提示配置错误。`pcShowUrl` 不参与移动选址 |
+| `type` 缺失或无法识别，`showUrl` 为空 | 核对模板类型和列表响应，不按正文猜测类型 |
+| 泛微标识 `resourceType=1001` 或 `fanwei-oa` 的待办 | 不使用普通待办预览。须提供有效的[泛微流程地址](#weaver-message) |
 | `showUrl` 是字符串 `"null"`、`"undefined"`、PC 路径或其他无效地址 | 当作已提供的地址检查。纯通知应删除占位值或返回 JSON `null` |
 | `tempNo` 以 `FLOW_` 开头 | 按[流程参数](#approval-integration)处理。没有移动业务表单也可查看审批摘要 |
 
-遇到「消息未提供 showUrl」时，用弹窗里的消息 ID 找到 [`listMy` 响应](#message-api)中同一条记录，逐项对照上表。仅看请求上的 `type=1`、钉钉 `messageType=1` 或 PC 模板配置，都无法确认手机收到了什么。若记录确实满足第一行却仍报错，核对实际加载的门户版本以及点击时的记录是否和响应一致。
+遇到「消息未提供 showUrl」时，按消息 ID 核对 [`listMy` 响应](#message-api)的 `tempNo`、`resourceType`、`type`、`showUrl` 和 `content`。钉钉卡片的 `messageType` 只决定进入哪个列表。若仍与上表不符，确认目标环境已发布支持待办预览的门户版本。
 
 #### 移动业务路由怎么写
 
@@ -851,7 +882,7 @@ messageServiceUtil.send(new OaMessageBuilder()
 | 打开位置 | 中转页查询串 |
 | --- | --- |
 | 通用业务 → 未读，含纯通知 | `?target=message&resourceType=1&messageType=1` |
-| 通用业务 → 待办 | `?target=message&resourceType=1&messageType=2` |
+| 通用业务 → 待办，含只读预览 | `?target=message&resourceType=1&messageType=2` |
 | 审批流 → 未读 | `?target=message&resourceType=2&messageType=1` |
 | 审批流 → 待办 | `?target=message&resourceType=2&messageType=2` |
 
@@ -1026,7 +1057,8 @@ function reportDetailState(status) {
 | ------------------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | PC 看得到，移动端没有                | `GET /oams/oaMessage/listMy`     | 确认账号、公司、投递端及 `searchPc=false` 筛选结果。对照 `type/hasRead/handled/resourceType`，必要时清除日期，用原标题跨分类搜索                                                                                                                       |
 | 泛微流程打不开                       | `showUrl` 与泛微免登凭证请求     | 确认 `resourceType=1001`、当前环境和流程路径。先查 `POST /oams/fanweiOa/token`，再核对免登入口与解码后的 `redirect_uri` 都有 `/weaver`                                                                                                                 |
-| 仅填 PC 地址，提示「消息未提供 showUrl」 | 按消息 ID 查移动记录中的 `tempNo/type/showUrl/pcShowUrl` | [手机只读正文](#message-pc-only)用非 FLOW 的通知，待办保留办理语义。普通消息不回退到 `pcShowUrl` 或 `mobileBusinessUrl` |
+| 仅填 PC 地址，提示「消息未提供 showUrl」 | 移动列表记录的类型与正文 | [对照配置示例](#message-task-preview)，普通待办需要有效 `content`。不能用 `pcShowUrl` 或 `mobileBusinessUrl` 代替 `showUrl` |
+| 希望在手机办理，却只弹出正文 | `listMy` 中该条消息的 `showUrl` | 核对发送和投递后的移动地址，补上已注册的移动路由。打开正文不会办结任务 |
 | 隐患排查任务报路径不匹配             | 响应 `showUrl` 与脱敏地址        | 核对是否为 `/mbase/hb/` 加上真实环保路由。只有 `/mbase` 或 `/mbase/` 时说明指向门户本身；出现未注册的 `/mbase/<应用>/` 路径时核对注册配置。若 `showUrl` 和 `pcShowUrl` 相同，检查是否误填了 PC 地址                                                    |
 | 基座拒绝地址格式或来源               | 实际地址和当前环境               | 检查 `showUrl` 的值是否为字符串，是否为完整根路径或可信 HTTP(S) 地址。修正旧环境域名、工作台深链误入站内字段或裸子路由                                                                                                                                 |
 | 深链打开 PC 门户或 Microsoft 登录页 | 网关实际响应与重定向链 | 检查是否回退到了 PC 门户的 `index.html`，或重定向到独立子域名。核对设备深链的 HTML 是否引用 `/mbase/sb/assets/...` |
@@ -1050,7 +1082,7 @@ function reportDetailState(status) {
 
 应用订阅、全局开关和免打扰控制本机横幅。关闭横幅不影响消息记录和钉钉送达。积压消息合并为汇总，点击后进入消息中心。铃铛按分类和状态分组，点击后按消息 ID 定位。若状态已变化或当前页未加载该条消息，页面停在对应列表并提示。提醒每轮检查未读通知和未处理待办各前 5 条，置顶或积压可能影响覆盖，完整记录在消息列表中查看。
 
-- [ ] 同一普通模板分别测试保留 `pcShowUrl` 且移动地址为空、有移动地址两种情况。另测普通待办缺地址，确认不会误标为已读或已办。
+- [ ] 从列表、搜索和单条提醒打开无移动地址的普通待办。正文可复制，关闭后筛选与计数保持不变。测试正文为空和地址错误时的诊断，再用同一消息验证 PC 办结、移动已办回看。
 - [ ] 按「纯通知、有页面通知、普通待办、本人审批待办、结果消息」分别走通站内点击。验证长通知滚动、完整复制、失败重试和「待办」状态保持。
 - [ ] 以真实接口验证移动投递、分类字典、四个状态、跨分类搜索、标读与服务端状态回写。非标地址弹窗核对字段、原因、修正位置与脱敏内容。
 - [ ] 审批覆盖历史版本、节点内退回、发起与重提、多人审批意见、只读摘要、状态与权限错误、并发/重复动作、作废与回写；内嵌覆盖无权限、超时、会话失效及长内容。

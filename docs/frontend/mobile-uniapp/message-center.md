@@ -16,7 +16,7 @@ outline: 2
 
 <!-- @include: ./integration.md#message-types -->
 
-[按场景查配置与分工](./integration#message-types) · [仅 PC 有业务页面](./integration#message-pc-only) · [审批按钮与内嵌 Tab 示例](./integration#approval-business-display) · [泛微免登](./integration#weaver-message)
+[按场景查配置与分工](./integration#message-types) · [手机只看待办正文](./integration#message-task-preview) · [审批按钮与内嵌 Tab 示例](./integration#approval-business-display) · [泛微免登](./integration#weaver-message)
 
 联调时，在 `GET /oams/oaMessage/listMy`（`searchPc=false`）中按消息 ID 找到记录。先查 `tempNo` 是否以 `FLOW_` 开头，再核对 `type`、`resourceType` 和 `showUrl`。钉钉卡片的落点由中转链接单独指定。
 
@@ -130,7 +130,7 @@ outline: 2
 | 打开一条未读通知 | 纯通知展示正文后标读，有地址的通知在导航成功后标读 | `readBatch` 成功后变为已读。纯通知标读失败可重试，地址错误或导航失败时保留未读 |
 | 批量标记 | 当前已加载并选中的未读通知 | `POST /oams/oaMessage/readBatch` 的请求体为消息 ID 数组 |
 | 一键已读 | 当前分类下的全部未读通知，选「全部」时跨分类生效 | `PUT /oams/oaMessage/allRead`，具体分类在查询串传 `resourceType`，选「全部」时省略。请求体为 `{}` |
-| 打开待办 | 查看任务，办理状态保持不变 | 业务办理成功并回写后，再到「已办」核对 |
+| 打开普通业务待办 | 有移动地址时打开办理页，无地址且有正文时弹出只读详情 | 查看不标读、不办结。业务服务回写后再到「已办」核对 |
 
 「一键已读」和「批量标记」只在有记录的未读列表显示。跨分类搜索「全部消息」时隐藏这两个操作。
 
@@ -213,7 +213,7 @@ PUT /oams/oaMessage/unStar?id={messageId}
 5. 所有终端必填参数已填写。
 6. 内容和标题中的占位符都能由发送方提供。
 7. FLOW 模板的 `showUrl` 或发送参数能够提供流程实例 ID。
-8. 需跳转的普通业务明确提供移动端目标地址；纯通知遵循 §6.1 的基座阅读约定。
+8. 普通业务需要手机办理时填移动地址。只在手机查看待办时留空 `showUrl`，在 `content` 中写清任务和办理方式。
 
 ### 4.3 推送端配置
 
@@ -410,7 +410,8 @@ messageServiceUtil.updateUserNo(
 | 消息或入口 | 实际读取 | 示例 |
 | --- | --- | --- |
 | 纯通知（环保环境质量报警） | 非 `FLOW_*`、`type=1`，`showUrl` 缺省、为 `null` 或空白 | `EP_QUALITY_ALARM_PLUS` 提供 `title/content`，由基座展开正文 |
-| 普通业务通知或待办（环保隐患排查任务） | 非 `FLOW_*`，用消息 `showUrl` | `EP_DANGER_CHECK_TASK` 填 `/mbase/hb/ep/hazard/rectification`，进入任务页面 |
+| 只看正文的普通业务待办 | `type=2`，无 `showUrl`，有非空文本 `content` | [设备月报待核对](./integration#message-task-preview)，手机只读，PC 办理后回写 |
+| 有页面的普通业务通知或待办 | 非 `FLOW_*`，用消息 `showUrl` | `EP_DANGER_CHECK_TASK` 填 `/mbase/hb/ep/hazard/rectification`，进入任务页面 |
 | 平台审批消息 | `FLOW_*` 优先分流，解析消息 `showUrl` 中的流程参数 | `flowHandle?commentId=234567&id=123456` |
 | 审批详情的「业务页面」 | 审批响应 `flowInstance.mobileBusinessUrl` | `/mbase/sb/purchaseRequest?id=123456` |
 | 普通消息的 PC 地址 | 发送时独立配置 `pcShowUrl`，按实际 PC 查询结果验收 | PC 页面或组件地址 |
@@ -431,12 +432,16 @@ messageServiceUtil.updateUserNo(
 
 站内泛微消息按已有代理接入识别。例如 `resourceType=1001` 且 `showUrl=/sp/workflow/flowpage/view/123456` 时，基座用当前环境的 `/weaver/sp/workflow/flowpage/view/123456` 作为免登后的业务目标。该路径不走普通子应用前缀匹配。前提是移动列表能查到这条消息。
 
-**只配了 `pcShowUrl` 时**，先用消息 ID 找到 `listMy` 响应中的原记录。非 `FLOW_*` 模板、`type` 为数字 `1` 或字符串 `"1"`、`showUrl` 缺省或为空，三个条件同时满足才进入正文弹窗。`pcShowUrl` 不参与判断。普通待办 `type=2` 或记录缺少 `type` 时，移动地址为空会提示「消息未提供 showUrl」。字符串 `"null"` 是无效地址。若保留 PC 待办、手机只需提醒，分开配置移动通知与 PC 待办投递，分别核对阅读和办结。见[PC 有业务页、手机只提醒](./integration#message-pc-only)。
+**只配了 `pcShowUrl` 时**，从 `listMy` 按消息 ID 找到移动记录。`showUrl` 缺省、为 JSON `null`、空串或纯空白时，普通通知和待办的状态处理不同。
 
-如果环保待办只在响应里返回 `mobileBusinessUrl`，核对发消息时是否设置了 `showUrl`。纯通知用上表的正文规则，待办缺地址或普通消息地址格式错误时显示配置诊断。
+- 普通通知 `type=1` 打开正文后标读。
+- 普通待办 `type=2` 且 `content` 为非空白字符串时，打开「待办详情」。可复制、关闭，不标读、不办结。`handled=true` 时可在「已办」回看。无需将待办改成通知。
+- `FLOW_*` 及泛微待办（`1001`、`fanwei-oa`）仍按各自的流程入口检查。普通待办缺正文又缺地址时保留配置诊断。
+
+若预期进入环保办理页却只看到正文，检查发送时的 `showUrl`。`mobileBusinessUrl` 和 `pcShowUrl` 无法替代移动地址。字符串 `"null"`、错误前缀、非可信来源仍按错误地址提示。
 
 <details>
-<summary>纯通知的正文、标读和验收</summary>
+<summary>正文弹窗与标读验收</summary>
 
 列表和顶部提醒共用正文弹窗，从当前消息记录获取标题、分类、发布时间和完整纯文本。连续字段、正文与补充说明保留原文顺序，对明确字段行及已知报警模板字段格式化。弹窗支持复制、长文本换行和独立滚动，短通知随内容收拢，长通知始终保留关闭和操作区。切换消息后回到正文顶部。
 
@@ -693,7 +698,7 @@ AND 页面不在加载中
 | 场景 | `/mbase/relay.html` 参数 | 钉钉点击结果 |
 | --- | --- | --- |
 | 纯通知，只定位消息中心 | `target=message&resourceType=1&messageType=1` | 通用业务 → 未读，用户在列表点开正文 |
-| 普通待办，只进列表 | `target=message&resourceType=1&messageType=2` | 通用业务 → 待办 |
+| 普通待办，只进列表 | `target=message&resourceType=1&messageType=2` | 通用业务 → 待办。无移动页时，点有正文的普通待办可只读预览 |
 | 审批通知，只进列表 | `target=message&resourceType=2&messageType=1` | 审批流 → 未读 |
 | 审批待办，只进列表 | `target=message&resourceType=2&messageType=2` | 审批流 → 待办 |
 | 有页面的普通业务通知 | `redirect_url=<编码后的子应用完整URL>&resourceType=1&messageType=1` | 打开业务页，关闭回通用业务 → 未读 |
@@ -906,7 +911,7 @@ OAMS
 6. 置顶后重新进入仍在前面，取消置顶恢复。
 7. 先在具体分类执行一键已读，确认其他分类未受影响。再选「全部」执行，确认查询串省略 `resourceType`，两次操作都不改变待办。
 8. 批量已读只处理已选未读讯息。
-9. 点开待办不误改已办。
+9. 在列表和全局搜索中验证无移动页的普通待办。打开、复制、关闭后待办数、搜索条件和状态不变，PC 办结并回写后可在已办回看。
 10. 配置错误弹层可复制完整诊断信息。
 
 ### 10.4 FLOW 详情
@@ -930,7 +935,7 @@ OAMS
 2. 非消息中心页面分别新增普通业务通知、流程结果、抄送和待办，进入候选范围后均按设置提醒。
 3. 同一消息关闭、页面切换或网络重试后不重复弹。
 4. 有页面的未读通知在成功导航后标已读，错误配置或导航失败不标读；纯通知按阅读弹窗状态确认。
-5. 点击待办提醒不标已办。
+5. 点击无移动地址且有正文的普通待办提醒，显示只读详情，无标读或办结请求。后续通知可正常标读。
 6. 消息中心页面、后台、访客和未登录状态不弹。
 7. 连续消息按队列展示；队列积压合并为汇总，点击进入消息中心，不标记样本消息已读。
 8. 关闭弹层、免打扰及按应用设置按 §3.7 生效；消息记录、计数和阅读、办理状态不随设置变化。
@@ -1005,7 +1010,7 @@ finish(relativeId, relativeType)
 | --- | --- | --- |
 | 钉钉卡片不能点击，正文只有相对路径 | 平台下发的消息类型和卡片点击字段 | 配好可点击卡片，用 HTTPS 中转链接或钉钉微应用深链 |
 | 钉钉点开只到工作台 | 两层 URL 各解析一次，检查当前环境实际发布的 `relay.html`、微应用 ID 和内层参数 | 进列表写 `target=message`。直达业务写同源的子应用完整地址。仅 SIT 验证成功时，单独检查 UAT 发布版本 |
-| PC 有地址，手机提示「消息未提供 showUrl」 | 同一消息的 `tempNo/type/showUrl/pcShowUrl` | [核对纯通知条件](./integration#message-pc-only)。保留 PC 地址，移动只读场景用普通通知。待办需单独确认投递和办理入口 |
+| PC 有地址，手机提示「消息未提供 showUrl」 | 移动记录的 `tempNo/type/resourceType/showUrl/content` | [核对正文条件](./integration#message-task-preview)。普通待办无地址时需提供有效正文，审批仍需流程参数 |
 | 站内环保待办报缺地址或前缀不匹配 | `listMy` 响应的 `showUrl`，以及门户应用注册 | 用 `/mbase/hb/ep/hazard/rectification`。只配 `mobileBusinessUrl` 或只填门户根地址都无法让普通待办打开子应用 |
 | FLOW 消息进不了审批 | `tempNo`、流程实例 ID、待办 ID 和用户权限 | 办理需 `id/commentId`，列表点击的待办 ID 优先取 `relativeId`，其次取 `showUrl`。查看需实例 ID |
 | 审批页有摘要但缺某个值 | 对比 `paramTemplate.code` 与 `params` | 发起流程时按模板补齐实际值 |
@@ -1151,7 +1156,7 @@ GET  /hrms/user/list?strNameOrAccount={keyword}&size=20
 - [ ] 模板编码、类型和业务分类已评审。
 - [ ] 正式模板按目标终端配置并验证双端查询；移动列表使用 `searchPc=false`。
 - [ ] 服务端已验证外部终端参数，响应与日志中未返回终端密钥。
-- [ ] 需跳转的普通业务移动地址已配置到 `showUrl`；纯通知无地址可阅读、标读失败可重试；独立 PC 地址和双端查询映射已验收。
+- [ ] 普通业务跳转使用 `showUrl`。无地址的纯通知可标读，普通待办可预览正文且保持原状态。分别核对 PC 和移动端的投递与回写。
 - [ ] 需要完整业务页面的审批已传入并持久化 `mobileBusinessUrl`，审批响应原样返回。
 - [ ] 审批直达提供 `templateCode` 和实例 `id`，办理时另传 `commentId`。仅打开消息列表时核对分类和状态。
 - [ ] `relativeId/relativeType` 的发送、完成和删除口径一致。
