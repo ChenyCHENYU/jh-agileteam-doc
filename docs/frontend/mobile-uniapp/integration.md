@@ -8,28 +8,33 @@ outline: 2
 
 <AuthorTag :authors="['CHENY']" />
 
-子应用从门户打开时，使用入口传入的登录态和当前公司。子应用负责业务路由、菜单和数据权限，业务后端负责发送消息及回写办理结果。
+从工作台、消息列表或钉钉卡片进入同一张单据，应使用同一个移动路由。门户提供登录态、当前公司和页面容器。子应用按公司和用户加载菜单、校验单据权限，业务后端负责发送消息和同步办理结果。
 
 ## 接入流程
 
-1. [申请应用注册](#app-registration)时，提交应用 ID、移动地址、目标环境、运行端、可见角色和所需能力。
-2. [配置子应用路由](#①-移动端入口路径统一部署在-mbase缩写-路径下)，统一部署和路由前缀，验证业务地址直开及刷新。
-3. [初始化会话](#portal-session-bootstrap)，读取最新 Token 和公司，完成同步后再请求菜单、权限和业务数据。托管环境按[环境接入步骤](#1033-第二步在业务初始化前获取基座环境)初始化。
-4. [联调时](#acceptance)从工作台和业务入口分别验证权限、异常提示和返回路径。
+| 接入任务 | 交付内容 | 验收方法 |
+| --- | --- | --- |
+| 1. 登记应用 | [应用 ID、公开前缀、环境和运行端](#app-registration) | 目标账号能从工作台打开应用 |
+| 2. 发布业务页 | [路由与构建前缀](#basics)、[网关回退](#105-nginx-配置示例) | 直接打开带单据 ID 的地址，刷新后仍显示同一张单据 |
+| 3. 接入会话 | [读取本次入口参数](#portal-session-bootstrap)，[按接口约定传公司](#94-数据刷新与存量接口兼容) | 从门户切换公司后再进入，首个请求和菜单都使用新公司 |
+| 4. 接入容器 | [标题、返回、无权限与加载失败](#navigation) | 从工作台和消息分别进入，验证两种返回路径 |
+| 5. 验收所选能力 | [联调清单](#acceptance)和[接口分类清单](#integration-apis) | 对照真实请求、返回字段和页面结果逐项核对 |
 
 <a id="目录"></a>
 
 ## 按业务场景接入
 
-| 场景                       | 接入章节                                                                        |
-| -------------------------- | ------------------------------------------------------------------------------- |
-| 通知、待办、钉钉卡片       | [消息分流与地址字段](#message-routing) · [消息发送与钉钉直达](#message-publish) |
-| 审批办理、只读业务详情     | [审批参数、业务页和办结](#approval-integration)                                 |
-| 拍照、相册、水印、弱网上传 | [媒体](#media) · [断点续传](#resumable)                                         |
-| 定位、扫码、App/PDA 返回   | [宿主能力](#bridge) · [导航协议](#navigation)                                   |
-| 微信访客                   | [访客权限与 openid](#visitor)                                                   |
-
-[接口分类清单](#integration-apis) · [联调验收与排障](#acceptance)
+| 需要做到什么 | 直接查看 |
+| --- | --- |
+| 选择通知、待办、平台审批或泛微流程的展示方式 | [消息类型及配置总览](#message-types) |
+| 手机只读正文，电脑可以打开业务页 | [只配 PC 地址](#message-pc-only) |
+| 手机打开普通通知或待办，办理后移出待办列表 | [选择消息类型](#message-routing) · [发送与回写](#message-publish) |
+| 钉钉进入指定列表、直接审批或打开子应用 | [卡片地址、编码和返回](#钉钉消息单点跳转) |
+| 审批中查看单据，选择按钮或「详细信息」页签 | [动火作业两种写法](#approval-business-display) · [子应用只读适配](#approval-embed) |
+| 泛微流程、消息查不到、点不开或返回位置不对 | [泛微免登](#weaver-message) · [消息排障](#message-troubleshooting) |
+| 拍照、相册、无单号暂存、水印、断网后续传 | [媒体上传](#media) · [断点续传](#resumable) |
+| 扫码、定位、签名、文件、NFC | [按宿主选择调用方式](#bridge) |
+| 微信访客登记、跨环境发布 | [访客和 openid](#visitor) · [环境与网关](#environment) |
 
 <a id="overview"></a>
 
@@ -48,6 +53,23 @@ outline: 2
 | 特殊入口       | 需要钉钉卡片直达时提交业务路由前缀。需要微信访客或 openid 时说明用途和访问范围        |
 
 能看到工作台入口后，再验证业务权限。入口不可见时先核对环境、宿主、角色和应用是否已开放。能看到入口但页面无权限时，由业务方核对当前公司下的菜单和数据权限。
+
+### 应用 ID 与移动路径
+
+消息地址填写公开路径。应用 ID 用于注册和宿主通信。下表列出工作台注册范围。目标环境还需发布对应的前端资源、业务接口和网关规则。
+
+| 应用 | 应用 ID | 公开前缀 | 工作台环境 | 运行端 |
+| --- | --- | --- | --- | --- |
+| 智慧安全 | `safety` | `/mbase/aq/` | SIT、UAT、PRD | H5、App、微信小程序 |
+| 智慧安防 | `security` | `/mbase/af/` | SIT、UAT、PRD | H5、App、微信小程序 |
+| 智慧环保 | `environment` | `/mbase/hb/` | SIT、UAT、PRE、PRD | H5、App |
+| 智慧设备 | `device` | `/mbase/sb/` | SIT、UAT、PRE、PRD | H5、App、微信小程序 |
+| 智慧营销 | `sales` | `/mbase/xs/` | SIT | H5 |
+| 品质管控 | `quality` | `/mbase/zl/` | SIT | H5、App |
+| 智慧计量 | `metrology` | `/mbase/jl/` | SIT | H5、App |
+| 智慧物流 | `logistics` | `/mbase/wlcc/` | SIT | H5、App |
+
+钉钉微应用按 H5，Android PDA 按 App。访客入口另有访问范围。新前缀需要门户维护方同时核对应用注册和钉钉中转页允许的路径，业务方提供一条可直达的测试地址。
 
 <a id="basics"></a>
 
@@ -93,7 +115,7 @@ createRouter({
 
 ### 初始化门户会话
 
-在首个用户、菜单、权限或业务请求之前完成会话初始化。门户入口以本次 URL 的 Token 为准，覆盖本地旧登录态；独立访问沿用子应用自己的登录入口。下例中的认证、公司和权限方法替换为子应用自己的实现。
+在首个用户、菜单、权限或业务请求之前完成会话初始化。门户入口以本次 URL 的 Token 为准，覆盖本地旧登录态；独立访问沿用子应用自己的登录入口。下例用于员工入口，认证、公司和权限方法替换为子应用自己的实现。访客入口先按[第 8 章](#visitor)分流。
 
 ```ts
 async function initializePortalSession() {
@@ -122,7 +144,7 @@ async function initializePortalSession() {
 }
 ```
 
-`companyId` 按字符串传递。存量接口的同步方法使用 [`POST /hrms/user/changeCompany`](#94-数据刷新与存量接口兼容)。访客入口处理按[第 8 章](#visitor)执行。会话或公司初始化失败时显示[相应页面状态](#权限与异常页面协同-避免子应用空白)，401 按协议上报 `logout`。
+`companyId` 按字符串传递。存量接口的同步方法使用 [`POST /hrms/user/changeCompany`](#94-数据刷新与存量接口兼容)。会话或公司初始化失败时显示[相应页面状态](#权限与异常页面协同-避免子应用空白)，401 按协议上报 `logout`。
 
 <a id="③-路由守卫深链接进入时不强制跳登录页"></a>
 
@@ -134,13 +156,14 @@ async function initializePortalSession() {
 
 ### 配置 iframe 来源（Nginx）
 
-```nginx
-# 删除或注释 X-Frame-Options
-# add_header X-Frame-Options SAMEORIGIN;
+H5、钉钉中的子应用和审批内嵌页都要允许门户嵌入。前端和网关先确认最终文档与门户同源，再检查最终响应的 `Content-Security-Policy` 和 `X-Frame-Options`。同源部署可保留 `SAMEORIGIN`。如果已有 CSP，合并到现有策略，避免多条策略相互限制。
 
-# 改用 CSP 限制来源（推荐）
-add_header Content-Security-Policy "frame-ancestors 'self' https://mobile-sit.example.com";
+```nginx
+# 仅用于同源子应用 HTML 响应，按已有策略合并
+add_header Content-Security-Policy "frame-ancestors 'self'" always;
 ```
+
+子应用独立部署时，[由网关代理公开前缀](#105-nginx-配置示例)。如果最终加载的是 PC 登录页或第三方认证页，先核对回退路由和登录守卫，保持原有安全限制。
 
 ### 登录态与公司隔离
 
@@ -189,16 +212,14 @@ await request('/api/current-user/permissions', {
 
 #### 数据刷新与存量接口兼容
 
-基座负责选择并透传公司上下文，不会替子应用调用业务接口，也不会修改子应用的菜单、权限和页面缓存。子应用必须在用户信息、权限菜单和业务列表加载前完成公司上下文初始化。
+用户在门户从公司 A 切到 B 后再进入子应用，入口的 `companyId` 应为 B。子应用直接使用该值，无需再查公司列表或重新选择默认公司。入口没有承诺提供完整菜单、角色和按钮权限，按子应用自己的接口加载。
 
-后端接口分为两类：
+| 业务接口如何确定公司 | 进入子应用后做什么 |
+| --- | --- |
+| 显式接收 `companyId` | 首个权限请求即携带本次 Token 和 B 的 `companyId`，后续公司级请求同样传入 |
+| 依赖服务端保存的当前公司 | 先用本次 Token 请求 `POST /hrms/user/changeCompany?companyId=<公司ID>`，请求体 `{}`。检查 HTTP 和业务状态均成功后，再取用户、菜单、按钮、字典和单据 |
 
-1. **显式上下文接口（推荐）**：每个公司级接口都携带 `companyId`，服务端使用 `portal_token + companyId` 校验权限并过滤数据，不依赖服务端可变的“当前公司”。
-2. **存量当前公司接口**：接口本身没有 `companyId`，依赖平台保存的当前公司。进入业务页前调用 `POST /hrms/user/changeCompany?companyId=<本次公司>`，请求体 `{}`。确认业务成功码后再请求用户、菜单、按钮权限、字典和业务数据。收到 HTTP 200 仍需检查响应里的业务状态。
-
-无论使用哪一种接口，子应用都复用基座传入的 `portal_token`，公司切换本身不换 Token，也不配置 `client_id/client_secret`。PC 与移动端是否隔离由认证平台根据 Token 所属客户端维护；SIT 中移动门户使用 `hb_ydd`，PC 使用 `c1`。`changeCompany` 必须携带当前 `portal_token`，认证平台据此只更新移动客户端会话下的公司上下文。
-
-公司同步失败必须阻断业务首页，不能继续展示上一公司缓存，也不能静默回退到默认公司。Pinia、KeepAlive、localStorage 和 IndexedDB 中的业务缓存应清除或按 `companyId` 分区。
+公司切换复用本次会话。同步失败时停在可重试的错误页，禁止展示 A 的数据或回退到默认公司。Pinia、KeepAlive、本地存储和异步请求结果都要按账号与公司隔离。
 
 Robot_H5 模板已经内置上述闭环：默认 `server` 模式兼容平台存量接口，也支持 `explicit` 模式；提供 `withMbaseCompanyContext()` 显式追加公司参数和 `getMbaseCompanyScopedKey()` 隔离业务缓存。具体配置、诊断页和验收步骤见模板 `docs/mbase-integration.md`。
 
@@ -206,21 +227,13 @@ Robot_H5 模板已经内置上述闭环：默认 `server` 模式兼容平台存�
 
 #### 权限边界
 
-`companyId` 是用户在门户选择的业务上下文，不是权限证明。子应用后端必须使用 `portal_token + companyId` 再次校验该用户是否有该公司权限，并据此返回菜单、按钮和数据范围。
-
-`companyName` 只用于展示，例如页面顶部显示当前公司名称。不要用 `companyName` 做权限判断，也不要把它当作后端可信参数。
-
-如果子应用没有收到 `companyId`，建议阻断进入业务首页并提示“缺少公司上下文，请从移动门户重新进入”，避免用户在错误公司或默认数据下继续操作。
-
----
+后端用本次登录身份校验公司成员关系、应用权限和单据可见范围。`companyName` 只做展示。消息直达也要检查对应单据的权限，包括只有审批查阅权的用户。缺少必需的公司参数时提示用户从门户重新进入。
 
 <a id="44-不需要改"></a>
 
 ### 业务职责与接入范围
 
-- 子应用自己的普通业务接口 — 照常工作；涉及公司数据/权限的接口需接收并校验 `companyId`
-- 子应用自己的 UI/样式 — iframe 完全隔离
-- 子应用内部路由 — H5/钉钉照常工作；App/PDA 仅按[导航协议](#navigation)上报标题和是否可返回，业务路由仍由子应用自己管理
+子应用维护自己的路由、页面、表单和接口。首次进入详情时保留原始路径和查询参数。用户无权限、单据不存在、数据为空和服务不可用时分别给出明确结果，避免跳回默认首页。
 
 <a id="navigation"></a>
 
@@ -244,9 +257,9 @@ Robot_H5 模板已经内置上述闭环：默认 `server` 模式兼容平台存�
 
 #### H5 / 钉钉页面标题同步给门户
 
-> 使用 **Robot_H5 v1.7.1+** 创建的 Vue 3 子应用已内置本节标题同步和
-> [App/PDA 导航协议](#app-pda-双向返回导航-单头部规则适用于所有宿主)。业务只需为每个路由维护 `meta.title`，为 Tab/首页根路由维护
-> `meta.mbaseRoot: true`，不要再次复制适配器。旧项目或其他技术栈按下方协议接入。
+> 使用 Robot_H5 的项目先确认已有标题同步和 App/PDA 返回适配器。已集成时只需维护 `meta.title`，首页及根页签维护 `meta.mbaseRoot: true`。其它项目按以下示例同步标题。
+
+
 
 ```ts
 // 各环境显式配置，例如：https://mobile-sit.example.com
@@ -297,12 +310,12 @@ router.afterEach(to => {
 mbase_host=app&mbase_bridge_version=1
 ```
 
-子应用分三步接入。Robot_H5 `v1.7.1+` 已完成以下步骤，业务项目不得再次复制；其他技术栈按协议实现。
+已有导航适配器的项目直接核对下方消息格式与验收步骤。自行适配时按以下三步接入。
 
 <details>
 <summary>非模板项目的 App/PDA 导航配置和示例</summary>
 
-**第一步：配置可信门户与 App SDK 按需加载。** 安装 `@robot-h5/core@^1.2.0`，将官方 `uni.webview.1.5.8.js` 放到子应用 `public/vendor/`，并在 Core 配置中声明地址：
+**第一步：配置可信门户与 App SDK 按需加载。** 安装 `@robot-h5/core`，将官方 `uni.webview.1.5.8.js` 放到子应用 `public/vendor/`，并在 Core 配置中声明地址：
 
 ```ts
 import { defineH5Config } from '@robot-h5/core'
@@ -484,10 +497,7 @@ installMbaseNavigation(router)
 
 兼容规则：只有基座收到一条合法 `navigation:state` 后才启用新协议；未接入的存量子应用继续使用原生 WebView 历史返回，原有拍照、上传、扫码、免登均不受影响。
 
-**Robot_H5 v1.7.1+ 默认行为：** `src/platform/mbase/` 已完成宿主固化、SDK 就绪等待、
-路由双向标题同步、换号时旧身份清理、根页返回保护及稳定错误信息；`C_NavBar` 只在确认被 mbase 托管时隐藏。
-因此新项目不得再引入 `window.android/window.webkit/plus.webview` 等旧返回代码，也不要只在
-导航组件 `mounted` 时上报标题。
+模板项目可在 `src/platform/mbase/` 检查宿主识别、SDK 就绪等待、路由标题和根页返回处理。避免重复绑定返回事件。
 
 验收至少覆盖：
 
@@ -503,24 +513,17 @@ installMbaseNavigation(router)
 
 <a id="⑦-权限与异常页面协同避免子应用空白"></a>
 
+<a id="page-state"></a>
+
 #### 权限与异常页面协同（避免子应用空白）
 
-子应用的菜单、按钮和业务数据权限由各自后端控制。基座可以确认子应用 URL 是否可信、网络是否可达、主文档是否加载成功，但跨域后**不能读取子应用 DOM，也不能把“页面空白”可靠地猜成无权限**。
-
-因此采用两层协同：
-
-1. **子应用是第一责任层**：入口必须渲染 `loading / ready / access-denied / unavailable` 四态页面，任何初始化分支都不能只 `return` 留下空节点。
-2. **基座是统一兜底层**：子应用上报标准页面状态后，H5/钉钉和 App/PDA 显示统一说明、重新校验和返回工作台；微信原生 `web-view` 使用模态提示辅助兜底。
-
-普通业务页可以独立处理页面状态。接入审批只读内嵌时，业务数据和权限就绪后必须上报 `ready`，否则容器会继续等待并提示重试。
-
-**必须区分以下结果：**
+子应用在页面内处理加载、无权限、服务不可用和空数据。只加载了 HTML，门户无法判断业务数据是否可见。按下表上报页面状态，便于容器提供重试和返回。普通页面可按需上报成功状态，[审批内嵌页](#approval-embed)必须在权限和单据就绪后上报 `ready`。
 
 | 场景                       | 子应用页面状态     | 是否上报基座                |
 | -------------------------- | ------------------ | --------------------------- |
 | 初始化尚未完成             | `loading`          | 否                          |
-| 有权限且路由挂载完成       | `ready`            | 可选，建议上报              |
-| HTTP 403 / 当前公司无菜单  | `access-denied`    | 是                          |
+| 有权限且路由和数据就绪 | `ready` | 普通页面建议上报，审批内嵌页必须上报 |
+| HTTP 403 或确认当前公司无业务访问权 | `access-denied` | 是 |
 | 初始化接口异常、配置不可用 | `unavailable`      | 是                          |
 | HTTP 401                   | 原页面保持加载提示 | 上报既有 `action: 'logout'` |
 | 正常接口返回空数组         | 业务空状态         | 否，不能误判为无权限        |
@@ -540,6 +543,9 @@ interface PortalPageStateMessage {
 ```
 
 将上报放在子应用平台层。App/PDA 首次发送前按[宿主 SDK 配置](#app-pda-双向返回导航-单头部规则适用于所有宿主)等待通信就绪。H5/钉钉使用当前环境配置的门户精确来源。
+
+<details>
+<summary>跨端状态上报与初始化错误处理示例</summary>
 
 ```ts
 type PortalPageState = Omit<
@@ -576,7 +582,7 @@ export function reportPortalPageState(state: PortalPageState): void {
 }
 ```
 
-入口初始化示例。将路由解析出的站内目标传给 `bootstrap`。业务深链接校验目标、菜单及单据权限，工作台入口选择首个有权限的页面。使用[会话初始化](#portal-session-bootstrap)中的公司同步规则。
+下面是普通业务页的启动示例。按[会话初始化](#portal-session-bootstrap)处理公司，业务深链接校验目标路由和单据权限，工作台入口选择首个有权限的页面。[审批只读内嵌](#approval-embed)还要等待业务数据渲染完成，再上报就绪。
 
 ```ts
 async function bootstrap(requestedRoute?: string) {
@@ -604,7 +610,7 @@ async function bootstrap(requestedRoute?: string) {
     }
 
     await router.replace(target)
-    renderApplication()
+    await renderApplication() // 约定在目标页面及必要数据渲染完成后返回
     reportPortalPageState({
       status: 'ready',
       title: String(router.currentRoute.value.meta.title || ''),
@@ -650,13 +656,16 @@ async function bootstrap(requestedRoute?: string) {
 }
 ```
 
+</details>
+
 页面和上报约束：
 
 - 必须先渲染子应用本地状态页，再上报基座；不能依赖 postMessage 替自己展示页面。
 - 用户提示不得包含 Token、完整带参 URL、接口响应体、堆栈或个人敏感信息。
 - `code` 使用稳定枚举供排障，例如 `NO_MENU`、`HTTP_403`、`BOOTSTRAP_FAILED`。
 - 不要把权限接口超时误报成“无权限”，应进入 `unavailable` 并提供重试。
-- “重新校验权限”必须重新拉取用户、公司、菜单和按钮权限，不能只刷新当前空白路由。
+- 重新校验时使用当前会话和公司重新取得权限，再加载原业务路由。
+
 - 独立访问子应用时也必须显示自己的状态页；基座兜底只在门户宿主中生效。
 
 分端最终效果：
@@ -674,32 +683,87 @@ async function bootstrap(requestedRoute?: string) {
 
 ## 4. 消息与审批接入
 
-首次接入按这四步走。
-
-1. **选场景。** [按下表](#message-routing)确定是纯通知、业务待办、平台审批，还是泛微流程。平台维护模板编码、消息类型、业务分类和投递端，业务后端指定接收人。
-2. **配地址。** 业务跳转要提供同环境可直达、可刷新的移动路由。普通消息由发送方填 `showUrl`，审批里的业务页由流程发起方填 `mobileBusinessUrl`。平台审批由流程服务生成审批入口。
-3. **验收站内。** 用目标账号与公司查 `listMy?searchPc=false` 的实际记录，再从消息中心点开。普通待办办结后核对 `handled`。详见[列表与接口](#message-api)和[发送与回写](#message-publish)。
-4. **按需接钉钉。** 在可点击消息的点击地址配置 [`relay.html` 中转链接](#钉钉消息单点跳转)，验收首次进入以及关闭业务页后所在的分类和页签。
-
 <a id="message-routing"></a>
+<a id="_4-1-消息类型-配置字段和点击结果"></a>
+<a id="message-types"></a>
 
-### 4.1 消息类型、配置字段和点击结果
+### 4.1 消息类型及配置总览
 
-| 场景 | 谁配置、填什么 | 点击结果 |
+<!-- #region message-types -->
+
+| 序号 | 消息场景 | 主要配置 | 点击后的展示方式 |
+| :--: | --- | --- | --- |
+| 1 | 普通纯通知 | `type=1`，`showUrl` 留空，填写标题和正文 | 基座弹出正文，展示后标为已读。PC 可单独配置 `pcShowUrl` |
+| 2 | 有业务页面的通知 | `type=1`，`showUrl` 填移动详情路由 | WebView 打开子应用，导航成功后标为已读 |
+| 3 | 非审批业务待办 | `type=2`，`showUrl` 填移动办理路由 | WebView 打开办理页，业务办结并回写后移入已办 |
+| 4 | 平台审批待办 | `tempNo=FLOW_COMMENTS`，提供实例 ID 和待办 ID | 打开基座审批详情，按当前节点权限办理 |
+| 5 | 平台审批驳回 | `tempNo=FLOW_REFUSE`，提供实例 ID 和待办 ID | 打开基座审批详情，退回发起节点且有办理权限时可重新发起 |
+| 6 | 平台审批结果通知 | `tempNo` 为 `FLOW_END`、`FLOW_OTHERS_PASS` 或 `FLOW_OTHERS_REFUSE`，提供实例 ID | 打开基座只读审批详情 |
+| 7 | 平台审批完整业务表单 | 发起流程时将移动单据地址填入 `mobileBusinessUrl` | 点「业务页面」按钮，在独立 WebView 中查看完整单据 |
+| 8 | 平台审批内嵌业务表单 | 在 `mobileBusinessUrl` 查询串加 `portal_embed=approval-detail`，子应用适配只读内嵌 | H5、钉钉增加「详细信息」Tab，保留「业务页面」按钮。App/PDA、微信小程序使用按钮 |
+| 9 | 泛微审批消息 | `resourceType=1001`，`showUrl` 填 `/sp/workflow/flowpage/view/<流程页面ID>` | 经同环境 `/weaver/` 免登。H5、钉钉在覆盖层打开泛微原页，App 打开独立页面，微信小程序提示换端 |
+
+普通消息（第 1–3 行）使用非 `FLOW_*` 模板。平台审批（第 4–6 行）通过消息 `showUrl` 传流程参数。第 7、8 行是审批详情的展示选项，读取 `flowInstance.mobileBusinessUrl`。
+
+<!-- #endregion message-types -->
+
+**站内点击**以移动端 [`listMy`](#message-api) 的单条记录为准。先看 `tempNo` 是否以 `FLOW_` 开头，再依次判断普通纯通知、[泛微流程](#weaver-message)、普通业务页面。普通消息用 `type` 区分通知和待办，`resourceType` 用于分类。`type=2` 缺 `showUrl` 会提示配置错误，不会转成纯通知。
+
+**钉钉卡片**单独选择[消息列表、业务页或审批详情](#钉钉消息单点跳转)。例如，环保待办可以从卡片先进入待办列表，再点消息打开 `showUrl`，也可以从卡片直接进入办理页。
+
+#### 配置分工
+
+| 配置位置 | 负责人 | 要决定的事 |
 | --- | --- | --- |
-| 纯通知，例如环保环境质量报警 | 发送方使用 `type=1`、非 `FLOW_*` 模板，提供 `title/content`，`showUrl` 留空 | 基座打开正文弹窗，展示后同步已读 |
-| 有页面的普通通知 | 发送方使用 `type=1`，`showUrl` 填已注册的移动业务路由 | 基座打开子应用，导航成功后标读 |
-| 普通业务待办，例如环保隐患排查 | 发送方使用 `type=2`，`showUrl=/mbase/hb/ep/hazard/rectification`。接口回写沿用发送时的 `relativeId/relativeType` | 基座打开任务页面，业务办结后回写已办。缺地址会提示配置错误 |
-| 平台审批待办，例如 `FLOW_COMMENTS` | 流程服务生成 `showUrl=flowHandle?id=<流程实例ID>&commentId=<待办ID>`。站内点击优先用记录的 `relativeId` 作为待办 ID | 进入基座审批办理页，后端校验当前节点权限 |
-| 平台审批结果，例如 `FLOW_OTHERS_PASS`、`FLOW_END` | 流程服务生成 `showUrl=flowViewer?id=<流程实例ID>` | 进入基座只读审批详情 |
-| 泛微流程消息 | 泛微发送方用 `resourceType=1001` 和 `showUrl=/sp/workflow/flowpage/view/<流程页面ID>`，兼容历史来源 `fanwei-oa` | 基座用同环境 `/weaver/` 免登，打开原流程 |
-| 审批详情中的「业务页面」入口 | 业务后端在发起流程请求填 `mobileBusinessUrl=/mbase/sb/purchaseRequest?id=<业务单据ID>`，审批响应返回 `flowInstance.mobileBusinessUrl` | 打开完整业务表单。H5/钉钉可选内嵌只读 |
+| [消息模板与投递端](./message-center#message-template-setup) | 平台管理员 | 选择通知或待办、业务分类、移动投递与钉钉通道 |
+| [发送普通消息](#message-publish) | 业务后端 | 填接收人、正文、关联键、移动 `showUrl` 和 PC `pcShowUrl`，办理后回写 |
+| [钉钉点击链接](#钉钉消息单点跳转) | 卡片生成方 | 选择列表、子应用或审批入口，指定返回的分类和状态 |
+| [发起审批](#approval-business-display) | 业务后端、流程服务 | 传入并保存 `mobileBusinessUrl`，在审批详情中返回 |
+| [业务页面](#approval-embed) | 子应用、网关 | 发布可刷新的公开路由，按需支持只读内嵌和状态上报 |
 
-平台模板编码 `FLOW_*` 优先判定流程。普通消息的 `type=1/2` 分别对应通知和待办，`resourceType` 对应分类。钉钉中转参数 `messageType` 用于选返回页签。PC 发送地址放 `pcShowUrl`，双端联调时分别核对实际列表响应。
+<a id="message-pc-only"></a>
 
-**移动业务路径。** 写 `/mbase/<应用前缀>/<已发布的移动路由>?<业务参数>`，或当前环境门户域名下的完整 HTTP(S) 地址。用路由表公开的 `path`，例如 `/mbase/sb/purchaseRequest`。`src/views/.../purchaseRequest.vue` 是源码文件路径。详情参数由子应用读取，消息记录的 `relativeId` 只用于消息关联，详情 URL 的业务 ID 由发送方或流程发起方按该页面契约填写。
+#### 电脑有业务页，手机只提醒
 
-**独立子域名。** 对用户保持门户的同源 URL，由网关把注册前缀反向代理到子应用站点。History 路由直达、刷新时回退到该子应用自己的 `index.html`，构建资源路径和 Router base 对齐公开前缀。子应用使用基座注入的会话与公司上下文，并在服务端校验权限。验收时既看 HTTP 状态，也看实际返回的 HTML 引用的是哪个应用的脚本。参照[设备请购与网关实测](./message-center#message-route-history)。
+**只需要告知用户**时，选普通通知模板，PC 保留 `pcShowUrl`，手机不填 `showUrl`。以下是移动列表期望返回的字段示例，PC 地址按业务系统实际路由替换。
+
+```json
+{
+  "id": "345678",
+  "tempNo": "DEVICE_REPORT_NOTICE",
+  "type": "1",
+  "resourceType": "1",
+  "title": "设备月报已生成",
+  "content": "本月设备月报已生成，请在电脑端查看。",
+  "pcShowUrl": "/device/report/monthly?id=789",
+  "showUrl": null,
+  "hasRead": false
+}
+```
+
+**仍需在电脑办理**时，保留原待办及办结回写。若手机只需知会，先与平台确认原待办支持仅投 PC，再单独发送移动普通通知。不要直接改共用待办模板，否则原待办的接收和办结流程也会受影响。已读只表示看过消息。
+
+| 同一条记录中看到的值 | 应如何处理 |
+| --- | --- |
+| `type` 为 `1` 或 `"1"`，普通模板，`showUrl` 缺省、`null`、空串或纯空白 | 符合正文弹窗条件。`pcShowUrl` 可保留，移动端不会打开它 |
+| `type=2`、缺失或无法识别，`showUrl` 为空 | 查模板类型和列表序列化。缺少地址不会自动把待办转成通知 |
+| `showUrl` 是字符串 `"null"`、`"undefined"`、PC 路径或其他无效地址 | 当作已提供的地址检查。纯通知应删除占位值或返回 JSON `null` |
+| `tempNo` 以 `FLOW_` 开头 | 按[流程参数](#approval-integration)处理。没有移动业务表单也可查看审批摘要 |
+
+遇到「消息未提供 showUrl」时，用弹窗里的消息 ID 找到 [`listMy` 响应](#message-api)中同一条记录，逐项对照上表。仅看请求上的 `type=1`、钉钉 `messageType=1` 或 PC 模板配置，都无法确认手机收到了什么。若记录确实满足第一行却仍报错，核对实际加载的门户版本以及点击时的记录是否和响应一致。
+
+#### 移动业务路由怎么写
+
+使用 `/mbase/<应用前缀>/<公开路由>?<业务参数>` 或同环境门户同源的完整 HTTPS 地址。只填业务参数。登录态、用户和公司由门户注入。普通业务的 `relativeId` 用于关联回写，不会自动补进页面 URL。
+
+| 需求 | 正确写法 | 常见错误 |
+| --- | --- | --- |
+| 安全学习考试 | `/mbase/aq/education/myStudyExams` | 只填 `/education/myStudyExams`，缺少应用前缀 |
+| 环保隐患排查 | `showUrl=/mbase/hb/ep/hazard/rectification` | 普通待办只填了 `mobileBusinessUrl` |
+| 设备请购单 | `/mbase/sb/purchaseRequest?id=789` | 把组件路径 `/mbase/sb/flow/detail/Business/purchaseRequest.vue` 当成浏览器路由 |
+| 设备请购计划 | `/mbase/sb/purchasePlan?id=789` | 只改掉 `.vue`，仍保留源码目录，或遗漏页面所需的业务 ID |
+
+路由以子应用**已发布的路由表**为准。独立部署时由网关把门户公开前缀代理到子应用，直达和刷新都返回子应用自己的 `index.html`。参照[网关回退](#105-nginx-配置示例)与[设备请购案例](./message-center#message-route-device-example)。
 
 <a id="weaver-message"></a>
 
@@ -717,9 +781,14 @@ async function bootstrap(requestedRoute?: string) {
 
 ### 4.2 列表、搜索与状态接口
 
-抓包时按[消息中心接口清单](#message-api-catalog)核对列表、搜索、计数和标读。
+移动端查询当前账号的 `GET /oams/oaMessage/listMy`。使用目标环境和公司，按消息 ID 在 `records` 里查找。先确认这条消息能被查到，再排查点击。列表、搜索和提醒候选都用 `searchPc=false`，计数和标读接口不带该参数。
 
-例如，当前列表选「通用业务 · 待办」，关键词搜「隐患」时，以部署字典中该分类为 `1` 举例：
+| 列表状态 | 列表查询条件 | 进入下一状态的动作 |
+| --- | --- | --- |
+| 未读 → 已读 | `type=1&hasRead=0` → `type=1&hasRead=1` | 展示正文、成功导航或用户主动标读，核对 `readBatch` 或 `allRead` |
+| 待办 → 已办 | `type=2&handled=0` → `type=2&handled=1` | 业务办理成功，由服务端回写。点击、关闭、刷新均不办结 |
+
+例如，查「通用业务 · 待办」中标题包含“隐患”的消息。此例中分类字典键为 `1`，完整参数见[消息中心接口清单](#message-api-catalog)。
 
 ```http
 GET /oams/oaMessage/listMy?type=2&handled=0&resourceType=1&title=%E9%9A%90%E6%82%A3&current=1&size=15&total=0&searchPc=false
@@ -731,16 +800,15 @@ GET /oams/oaMessage/listMy?type=2&handled=0&resourceType=1&title=%E9%9A%90%E6%82
 
 ### 4.3 消息发送与钉钉直达
 
-1. 在平台配置模板、接收人、消息类型、分类和投递端。存量模板中的 `pc` 站内终端按原约定维护；新增或改造时，与平台确认移动端投递规则，用 `searchPc=false` 实测可见性。钉钉通道和账号映射单独配置并验收。
-2. 业务后端沿用已有 OAMS SDK 发送。由平台生成稳定消息 `id`；业务维护正确的关联记录和接收人。可选的 `appCode` 仅在服务端已支持返回时使用，值取基座注册应用 ID；缺省时基座也可从受信的 `showUrl` 识别应用。
-3. 在目标环境先查 `listMy` 的真实返回，核对 `tempNo/type/resourceType/showUrl` 以及读、办状态。发送端分别设置移动与 PC 地址，再核对两端是否返回各自可用的 `showUrl`。
-4. 办理、撤销或转办成功后，由业务/平台服务更新关联消息状态和接收人，重新查询待办、已办并在已配置钉钉待办的场景核验钉钉同步。
+1. 平台配置模板的通知或待办类型、分类及投递端。业务后端按既有 SDK 设置接收人和变量。存量 `pc` 站内通道按原约定维护，用移动列表验证投递结果。钉钉通道和接收人映射另行验收。
+2. 平台生成消息 `id`。按该 ID 核对移动列表的 `tempNo/type/resourceType/showUrl` 和 PC 实际地址。服务端如返回 `appCode`，使用注册应用 ID 便于识别提醒来源。
+3. 业务成功后按发送时的 `relativeId/relativeType` [办结、撤销或转办](#oams-business-apis)。再次查原接收人和新接收人的列表。已配置钉钉待办时，同步核对钉钉状态。
 
-业务后端按[消息发送与状态回写接口](#oams-business-apis)调用。办结、撤销和转办使用发送时的关联键。
+<a id="普通消息与审批业务页面的后端配置"></a>
 
 #### 普通业务消息：在发送消息时设置 showUrl
 
-例如环保「隐患排查任务」在已有 OAMS Builder 调用中设置下列字段。方法、枚举和其余必填值以项目现有 SDK 为准。
+例如环保「隐患排查任务」使用普通待办模板。在已有 OAMS Builder 调用中设置下列字段。方法、枚举和其余必填值以项目现有 SDK 为准。
 
 ```java
 messageServiceUtil.send(new OaMessageBuilder()
@@ -776,50 +844,66 @@ messageServiceUtil.send(new OaMessageBuilder()
 
 #### 钉钉点击与处理后的返回位置
 
-| 场景             | 新链接使用 `https://{VITE_DOMAIN}/mbase/relay.html`，参数示例                                                                              |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| 普通业务待办     | `?redirect_url=<编码后的子应用完整URL>&resourceType=1&messageType=2`                                                                       |
-| 有页面的普通通知 | `?redirect_url=<编码后的子应用完整URL>&resourceType=1&messageType=1`                                                                       |
-| 纯通知           | `?target=message&resourceType=1&messageType=1`，先进入列表，用户点击该条后打开正文                                                         |
-| 平台审批待办     | `?target=flow&provider=platform&templateCode=FLOW_COMMENTS&id=<实例ID>&commentId=<待办ID>&messageId=<消息ID>&resourceType=2&messageType=2` |
+卡片的可点击字段（如 `msg.link.messageUrl`）填本环境的 HTTPS 中转链接。例中 `resourceType=1` 为通用业务、`2` 为审批流，按环境的分类字典 `strKey` 替换。以下各行都接在 `https://mobile-sit.example.com/mbase/relay.html` 后面。
 
-把生成的链接填入钉钉卡片的点击地址字段，例如 `link` 消息的 `msg.link.messageUrl`。以下是两个可用于联调的 SIT 中转示例，分别打开「通用业务 → 未读」和环保任务页面。
+**只进入消息列表**时，使用 `target=message`，无需模板和单据 ID。用户在列表中点具体消息，按 [4.1](#message-routing) 分流。
+
+| 打开位置 | 中转页查询串 |
+| --- | --- |
+| 通用业务 → 未读，含纯通知 | `?target=message&resourceType=1&messageType=1` |
+| 通用业务 → 待办 | `?target=message&resourceType=1&messageType=2` |
+| 审批流 → 未读 | `?target=message&resourceType=2&messageType=1` |
+| 审批流 → 待办 | `?target=message&resourceType=2&messageType=2` |
+
+**直接打开具体页面**时，门户完成免登和公司初始化，先建立对应列表，再打开目标。使用门户返回或关闭业务容器可继续处理该列表的消息。钉钉原生关闭整个微应用由宿主管理。
+
+| 目标 | 中转页查询串 | 返回位置 |
+| --- | --- | --- |
+| 普通通知的业务页 | `?redirect_url=<编码后的子应用完整URL>&resourceType=1&messageType=1` | 通用业务 → 未读 |
+| 普通待办的任务页 | `?redirect_url=<编码后的子应用完整URL>&resourceType=1&messageType=2` | 通用业务 → 待办 |
+| 平台审批办理 | `?target=flow&provider=platform&templateCode=FLOW_COMMENTS&id=123456&commentId=234567&messageId=345678&resourceType=2&messageType=2` | 审批流 → 待办 |
+| 平台审批结果 | `?target=flow&provider=platform&templateCode=FLOW_END&id=123456&resourceType=2&messageType=1` | 审批流 → 未读 |
+| 只看子应用单据，无门户审批操作 | `?redirect_url=<编码后的子应用完整URL>&resourceType=2&messageType=2` | 审批流 → 待办 |
+
+`target`、`templateCode` 和列表参数由门户中转页解析。`target=message` 优先，其次识别 `FLOW_*` 模板，最后读取 `redirect_url`。每张卡片选一种入口。单独传 `target=flow&provider=platform` 无法确定流程。把门户的 `/mbase/pages/message/index` 塞进 `redirect_url` 也无法作为子应用打开。
+
+**平台开关。** 接入平台的 `ddOpenDirectly` 开关后，普通业务卡片要直达子应用，发送侧设置 `ddOpenDirectly=true` 并提供有效的移动 `showUrl`。只进入列表时，确认生成的链接带 `target=message`。门户按生成后的链接分流，不读取这个开关。联调时检查实际下发的点击地址。只修改开关无法修复站内缺地址，也不会生成审批页签。
+
+**环保隐患排查示例。** 站内 `showUrl` 填 `/mbase/hb/ep/hazard/rectification`。同一条待办的两种卡片地址如下，第一条进列表，第二条进任务页。
 
 ```text
-https://mobile-sit.example.com/mbase/relay.html?target=message&resourceType=1&messageType=1
+https://mobile-sit.example.com/mbase/relay.html?target=message&resourceType=1&messageType=2
 https://mobile-sit.example.com/mbase/relay.html?redirect_url=https%3A%2F%2Fmobile-sit.example.com%2Fmbase%2Fhb%2Fep%2Fhazard%2Frectification&resourceType=1&messageType=2
 ```
 
-中转页的 `redirect_url` 编码的是业务完整地址。`resourceType`、`messageType`、可选的 `messageStatus` 放在中转页查询参数里。如果渠道还需要包钉钉 `openapp`，它的 `redirect_url` 再编码整个中转链接。分类使用部署字典 `strKey`，流程领域使用 `businessType`。审批实参、完整外层链接及编码检查见[钉钉消息案例](./message-center#message-dingtalk-entry)。
+**每层只编码一次。** 用 `URLSearchParams.set` 时直接传原值。`resourceType`、`messageType` 和可选的 `messageStatus` 放在中转页这一层。只有通道要求 `openapp` 时才再包一层，将完整中转链接作为外层 `redirect_url` 的原值。见[钉钉外层示例](./message-center#message-dingtalk-entry)。
 
-- `messageStatus` 合法且适用于当前消息类型时，使用指定状态。`messageType=1` 允许 `unread/read`，`messageType=2` 允许 `todo/done`。未提供有效 `messageType` 时，四种合法状态均可指定。
-- 缺少有效状态时，按消息类型选默认页签。通知默认「未读」，待办默认「待办」。
-- 普通旧链接缺分类时使用「全部」，缺少有效类型和状态时使用「未读」。旧 FLOW 链接没传分类时使用审批分类 `2`。未传有效类型和状态时，`FLOW_COMMENTS/FLOW_REFUSE` 回「待办」，其它 FLOW 模板回「未读」。分类不在当前字典时使用「全部」。
-
-中转页校验同源、HTTP(S) 和 `APP_PATHS`，基座免登并加载公司后，先建立对应消息列表，再打开审批或业务页面。门户返回/容器关闭回到对应分类和状态并刷新；钉钉原生关闭微应用由宿主管理。从站内列表打开时保留原筛选。外部纯通知按消息 ID 直接阅读仍需平台提供按 ID 查询能力。应用首次使用钉钉直达时，请门户维护方确认该业务路径已放行。新链接使用 `/mbase/relay.html`。
-
-存量 `businessType=101` 的钉钉审批待办、驳回本人待处理沿用安全域入口；其他历史非 `FLOW_COMMENTS` 链接在缺流程参数时继续使用既有 `returnUrl`。它是链接生成方透传的编码业务地址，需要走原有校验。迁移存量入口应按原协议验证后切换。站内 `FLOW_*` 按上方流程表分流。
-
-<details>
-<summary>存量适配参考 · nacos 管理钉钉工作台深链基址</summary>
-
-安全学习考试任务的现有做法在 nacos 的 `mobileUrl` 按环境维护钉钉深链基址。其中 `corpid`、`app_id`、门户域名匹配当前环境，外层 `redirect_url` 编码整个 `relay.html` URL，内层 `redirect_url` 编码子应用完整地址。
-
-```text
-dingtalk://dingtalkclient/action/openapp
-  ?corpid=<企业corpid>&container_type=work_platform&app_id=<应用app_id>
-  &redirect_type=jump
-  &redirect_url=<编码后的 https://环境域名/mbase/relay.html?redirect_url=<编码后的子应用基址>>
+```js
+const origin = 'https://mobile-sit.example.com'
+const page = new URL('/mbase/hb/ep/hazard/rectification', origin)
+const relay = new URL('/mbase/relay.html', origin)
+relay.searchParams.set('redirect_url', page.href)
+relay.searchParams.set('resourceType', '1')
+relay.searchParams.set('messageType', '2')
+const messageUrl = relay.href
 ```
 
-存量发送封装以 `AQ_EDUCATION_TRAIN_TASK` 为模板，向预编码基址追加编码后的路由：
+<details>
+<summary>已读、已办、缺省参数与存量安全域链接</summary>
+
+- `messageType=1` 默认未读，可指定 `messageStatus=read`。`messageType=2` 默认待办，可指定 `messageStatus=done`。类型和状态冲突时按类型回到默认状态。缺少有效类型时，可以直接指定 `unread/read/todo/done`。
+- 普通链接缺分类或字典中找不到分类时进入「全部」。旧 FLOW 链接未给分类时默认审批分类 `2`。没有有效类型和状态时，普通消息默认未读，`FLOW_COMMENTS/FLOW_REFUSE` 默认待办，其他 FLOW 默认未读。
+- 新链接用 `templateCode`，中转页也识别 `tempNo`。存量 `businessType=101` 的钉钉 `FLOW_COMMENTS`、`FLOW_REFUSE` 分别沿用 `/mbase/aq/message?tab=todo`、`/mbase/aq/ehs/work-license`。其他历史非 `FLOW_COMMENTS` 链接缺流程参数时按既有 `returnUrl` 校验处理。`businessType` 表示流程领域，不能替代 `resourceType`。
+- 存量安全学习考试任务如由 Nacos 的 `mobileUrl` 拼出钉钉工作台深链，按层解码核对 `corpid`、`app_id`、门户域名、`relay.html` 和最终子应用地址。避免把整条 `dingtalk://` 链接写进移动端 `showUrl`。
+
+例如 `AQ_EDUCATION_TRAIN_TASK` 的存量封装会在预编码基址后追加路由。仅在保留原基址格式时沿用下面的写法，不能与上面的 `URLSearchParams` 示例叠加。
 
 ```java
 String taskShowUrl = msConfig.getMobileUrl()
     + URLEncoder.encode("/message?tab=todo", StandardCharsets.UTF_8.toString());
 ```
 
-发送时沿用现有模板内容、关联 ID 和接收人参数，经 `setUserNos(userNos)` 批量发送，`setPcShowUrl` 单独保存 PC 地址。完整深链供钉钉卡片打开。站内 `listMy` 返回的普通消息 `showUrl` 仍须是基座能匹配的移动地址，联调时分别核查平台映射及钉钉实际下发链接的编码层级。
+核对实际卡片的 `redirect_url` 解码一次后是完整中转链接，继续取内层 `redirect_url` 才是同源业务地址。批量发送沿用 `setUserNos(userNos)` 和原关联键，`setPcShowUrl` 仍单独维护。
 
 </details>
 
@@ -828,10 +912,21 @@ String taskShowUrl = msConfig.getMobileUrl()
 
 ### 4.4 审批参数、业务详情和办结
 
+**流程和业务单据各有自己的 ID。** 以一张动火作业申请为例，以下 ID 均为示例，生产数据中的长 ID 按字符串处理。
+
+| 值 | 含义 | 从哪里取、用在哪里 |
+| --- | --- | --- |
+| `345678` | 消息 ID | `listMy` 记录的 `id`，用于标读、定位、卡片 `messageId` |
+| `123456` | 流程实例 ID | 消息 `showUrl` 中的 `id`，办理查询传 `id`，只读查询传 `instanceId` |
+| `234567` | 本次待办 ID | 站内优先取 `relativeId`，为空再读 `showUrl` 中的 `commentId`。钉钉直达办理显式传 `commentId` |
+| `789` | 动火单据 ID | 业务后端在 `mobileBusinessUrl` 中填 `id=789`，子应用用它查单据 |
+
+#### 流程入口和审批操作
+
 | 审批场景                                                      | 入口与请求                                                                                                                                                                                                            |
 | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 本人待办 `FLOW_COMMENTS`、需本人处理的 `FLOW_REFUSE`          | 默认办理。站内示例 `/flowHandle?id=<实例ID>&commentId=<待办ID>`；`GET /flow/flowComment/getFlowCommentInfo?id=<实例ID>&commentId=<待办ID>`。核对 `relativeId`、接收人和节点                                           |
-| 结果通知 `FLOW_OTHERS_PASS`、`FLOW_OTHERS_REFUSE`、`FLOW_END` | 固定只读，即使历史链接误填办理模式。站内示例 `/flowViewer?id=<实例ID>`；`GET /flow/flowComment/getFlowInfo?instanceId=<实例ID>`                                                                                       |
+| 本人待办 `FLOW_COMMENTS`、需本人处理的 `FLOW_REFUSE`          | 默认办理。站内示例 `/flowHandle?id=123456&commentId=234567`；`GET /flow/flowComment/getFlowCommentInfo?id=<实例ID>&commentId=<待办ID>`。核对 `relativeId`、接收人和节点                                           |
+| 结果通知 `FLOW_OTHERS_PASS`、`FLOW_OTHERS_REFUSE`、`FLOW_END` | 固定只读，即使历史链接误填办理模式。站内示例 `/flowViewer?id=123456`；`GET /flow/flowComment/getFlowInfo?instanceId=<实例ID>`                                                                                       |
 | 其他 `FLOW_*`                                                 | 钉钉流程链接优先使用显式 `flowMode`，否则看 `showUrl` 的入口路径。站内消息按 `showUrl` 入口路径判断，没有匹配的入口模式时走查看                                                                                       |
 | 历史版本                                                      | `GET /flow/personalFlow/getFlowHandleHistory?id=<实例ID>&version=<版本>`；无历史版本时隐藏「历史驳回」                                                                                                                |
 | 通过、驳回、重新发起                                          | `PUT /flow/flowComment/approve`（通过/重提）、`PUT /flow/flowComment/refuse`（驳回）。请求体含 `id`（待办 ID）、`comment`、`marks: []`、`carbonCopyPersons: []`，由服务端校验节点权限                                 |
@@ -839,20 +934,64 @@ String taskShowUrl = msConfig.getMobileUrl()
 
 站内 `FLOW_*` 由基座按照平台入口生成审批参数。外部 `provider=weaver` 可标识已接入平台审批接口的流程来源，联调时须核实实例和待办是否可由平台接口查询。泛微直接投递的 `resourceType=1001` 流程消息走当前环境的泛微免登入口，由泛微页面处理。[泛微流程消息](#weaver-message)
 
-#### 审批业务页面：在发起流程时设置 mobileBusinessUrl
+<a id="approval-business-display"></a>
 
-业务后端在最终发往流程服务的发起请求写入移动地址。下面只展示相关字段，保留现有发起接口的其余参数。
+#### 同一张动火单，选「业务页面」按钮还是「详细信息」页签
 
-```json
-{
-  "businessUrl": "<原PC业务页面地址>",
-  "mobileBusinessUrl": "/mbase/sb/purchaseRequest?id=123456"
+流程发起方设置 `mobileBusinessUrl`。流程服务保存后，办理接口 `getFlowCommentInfo` 或查看接口 `getFlowInfo` 应在 `data.flowInstance.mobileBusinessUrl` 返回该值。保留原有 PC `businessUrl`。门户不从 PC 组件生成移动表单。
+
+| 想要的效果 | 发起流程时的 `mobileBusinessUrl` | 用户在哪里查看 |
+| --- | --- | --- |
+| 只需流程摘要 | 留空 | 「当前审批」显示只读流程字段和审批记录，无业务页入口 |
+| 按钮打开完整单据 | `/mbase/aq/flow/permit-detail?id=789` | 点「流程表单信息」右侧的「业务页面」，在独立 WebView 容器打开 |
+| 在审批页内查看完整单据 | `/mbase/aq/flow/permit-detail?id=789&portal_embed=approval-detail` | H5、钉钉增加「详细信息」只读页签。「当前审批」仍保留按钮。App/PDA、微信小程序仍使用按钮 |
+
+只显示「当前审批」时，切换栏自动隐藏。「历史驳回」取决于是否有历史版本。切换到「详细信息」会留在审批页，便于查看单据后继续审批。从消息进入审批再点「业务页面」时，业务容器接替审批页，通过门户返回消息列表。
+
+```java
+// 方式一，常规业务页
+query.setMobileBusinessUrl("/mbase/aq/flow/permit-detail?id=" + danPermit.getId());
+```
+
+```java
+// 方式二，子应用完成只读适配后替换上面的赋值
+query.setMobileBusinessUrl("/mbase/aq/flow/permit-detail?id=" + danPermit.getId()
+    + "&portal_embed=approval-detail");
+```
+
+同样的规则适用于设备 `/mbase/sb/purchaseRequest?id=789`、`/mbase/sb/purchasePlan?id=789` 和环保 `/mbase/hb/ep/waste/transfer-internal/detail?id=789`。传页面实际需要的主键。参照[设备路由与组件对应关系](./message-center#message-route-device-example)。
+
+<a id="approval-embed"></a>
+
+#### 子应用如何接入只读页签
+
+1. **地址**。移动路由需命中已启用的可信应用。`portal_embed=approval-detail` 在查询串中只写一次，首个参数用 `?`，追加参数用 `&`，Hash 路由放在 `#` 之前。只把它写在消息 `showUrl`、PC `businessUrl` 或钉钉链接上不会生成页签。
+2. **展示**。允许门户 iframe 嵌入。门户在内嵌时注入登录态、当前公司和 `portal_readonly=1`。业务页据此隐藏重复头部、保存和提交动作，由后端校验当前用户的单据查阅权限。普通按钮也可能携带 `portal_embed`，不要仅凭此参数判断当前显示模式。
+3. **就绪**。登录、权限校验、数据加载和渲染完成后上报 `page:state`。无权限报 `access-denied`，服务或路由不可用报 `unavailable`。门户只接受当前 iframe 和匹配来源的消息。15 秒未就绪时提供重试和打开业务页面的入口。
+4. **滚动与通信**。长表单在子页面内滚动。可按需加载 `/mbase/sdk/portal-approval-detail.css`，仅在内嵌时给 `html` 设置 `data-portal-approval-detail="true"`，离开时移除。内嵌页支持页面状态和已开通的公开环境协议，`logout/user-logout` 只提示内嵌会话失效，重载后读取当前会话。需要编辑或调用完整宿主能力时使用普通业务页。
+
+```js
+// 同源 H5 子应用，在入口初始化时读取参数
+const entry = new URLSearchParams(window.location.search)
+const embedded = entry.get('portal_readonly') === '1' && window.parent !== window
+
+// 在页面实际就绪或确定失败时调用。由业务代码传入上面三种状态之一。
+function reportDetailState(status) {
+  if (!embedded) return
+  window.parent.postMessage(
+    { source: 'mbase-subapp', type: 'page:state', protocol: 1, status },
+    window.location.origin
+  )
 }
 ```
 
-设备请购计划对应 `/mbase/sb/purchasePlan?id=123456`。这里的 `123456` 是业务单据 ID，设备路由须把它传给加载单据的组件。环保转运详情可用 `/mbase/hb/ep/waste/transfer-internal/detail?id=<业务ID>`，以子应用发布路由为准。具体错误写法见[设备请购案例](./message-center#message-route-device-example)。
+**联调顺序**
 
-使用新发起的实例按「最终请求 → 流程持久化 → 审批响应 `flowInstance.mobileBusinessUrl` → 页面打开」核对。历史流程需要由业务和平台确认补数；只凭空响应无法定位到发起端、存储或查询哪一步漏配。基座摘要已满足需求时可以不配置完整业务页。
+- 用新发起的实例核对发起请求、流程存储、审批详情返回的完整 URL。修改发起代码不会改写历史实例。
+- 只见按钮时，先查运行端、地址前缀和标识的拼写、位置、次数。已见页签却一直加载时，再查 iframe 实际响应、会话、公司、首个业务请求及 `ready`。两个现象的排查起点不同。
+- 切换回「当前审批」，验证原审批操作。用无权限账号和长表单分别验证错误提示与滚动。
+
+#### 只读摘要与办结
 
 **摘要与领域字典。** 「当前审批」展示发起节点、只读流程摘要与审批意见。节点内退回显示在当前审批，和跨版本的历史驳回分别展示。待办详情的 `paramAuthSet` 不会使摘要可编辑。需要准确翻译时，平台返回 `params[].displayValue` 或配置 `paramTemplate[].options`，基座优先取前者，再按原值精确匹配后者。例如：
 
@@ -873,19 +1012,7 @@ String taskShowUrl = msConfig.getMobileUrl()
 
 已识别的字典/枚举字段缺释义时隐藏，已返回的中文和普通数字/日期继续显示。识别来源包括 `logicType.key=8`、明确类型名称、非空 `options` 及历史“作业级别、动火作业级别、吊装作业级别”模板字段（含繁体）。隐藏只影响摘要，原始值和流程提交不变。完整明细、附件与领域字典由子应用提供。
 
-**可选的 H5/钉钉只读详情。** 完成下列适配后，在 `mobileBusinessUrl` 的查询串中只放一次 `portal_embed=approval-detail`。使用 Hash 路由时把该参数放在 `#` 前。配置有效时展示独立「详细信息」，只有一个审批 Tab 时收起切换栏。存量地址和 App/小程序仍用原业务页入口。
-
-1. 使用已注册可信路径，允许门户来源 iframe 嵌入，并隐藏子应用自身重复头部及写操作。基座复用免登参数，添加 `portal_readonly=1`；服务端按账号、公司、流程与业务权限授权。
-2. 完成登录、权限和数据加载后，使用现有 `mbase-subapp/page:state` v1 协议上报 `ready`；无权限用 `access-denied`，不可用用 `unavailable`。只接受当前 iframe 与匹配来源，15 秒未就绪可重试或打开业务页面。
-3. 已注册托管环境的应用可继续请求公开环境数据。内嵌容器仅支持页面状态和公开环境协议。当前内嵌页的 `logout/user-logout` 事件只触发内嵌会话失效提示，重新加载后读取当前会话。
-4. 子应用内部承载长内容滚动。可引入 `/mbase/sdk/portal-approval-detail.css`，仅在该路由给 `html` 设置 `data-portal-approval-detail="true"`，离开时移除，保留触摸、滚轮与键盘滚动。
-
-```js
-window.parent.postMessage(
-  { source: 'mbase-subapp', type: 'page:state', protocol: 1, status: 'ready' },
-  portalOrigin
-)
-```
+更多接口和请求字段见[审批查询与操作](#approval-api-catalog)。
 
 作废与正常审批的 OAMS 待办办结由平台/业务同步。验收要查同一实例的业务终态、待办移除、已办查询和钉钉待办同步。审批动作成功后的读请求异常单独处理，刷新不重复提交作废或审批。
 
@@ -899,14 +1026,16 @@ window.parent.postMessage(
 | ------------------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | PC 看得到，移动端没有                | `GET /oams/oaMessage/listMy`     | 确认账号、公司、投递端及 `searchPc=false` 筛选结果。对照 `type/hasRead/handled/resourceType`，必要时清除日期，用原标题跨分类搜索                                                                                                                       |
 | 泛微流程打不开                       | `showUrl` 与泛微免登凭证请求     | 确认 `resourceType=1001`、当前环境和流程路径。先查 `POST /oams/fanweiOa/token`，再核对免登入口与解码后的 `redirect_uri` 都有 `/weaver`                                                                                                                 |
-| 普通待办报缺移动地址                 | 响应 `showUrl`                   | 若返回里另有 `pcShowUrl` 或 `mobileBusinessUrl`，弹窗会指出这些字段，实际目标仍是 `showUrl`。由发送方和平台核对保存及下发的地址                                                                                                                        |
+| 仅填 PC 地址，提示「消息未提供 showUrl」 | 按消息 ID 查移动记录中的 `tempNo/type/showUrl/pcShowUrl` | [手机只读正文](#message-pc-only)用非 FLOW 的通知，待办保留办理语义。普通消息不回退到 `pcShowUrl` 或 `mobileBusinessUrl` |
 | 隐患排查任务报路径不匹配             | 响应 `showUrl` 与脱敏地址        | 核对是否为 `/mbase/hb/` 加上真实环保路由。只有 `/mbase` 或 `/mbase/` 时说明指向门户本身；出现未注册的 `/mbase/<应用>/` 路径时核对注册配置。若 `showUrl` 和 `pcShowUrl` 相同，检查是否误填了 PC 地址                                                    |
 | 基座拒绝地址格式或来源               | 实际地址和当前环境               | 检查 `showUrl` 的值是否为字符串，是否为完整根路径或可信 HTTP(S) 地址。修正旧环境域名、工作台深链误入站内字段或裸子路由                                                                                                                                 |
 | 深链打开 PC 门户或 Microsoft 登录页 | 网关实际响应与重定向链 | 检查是否回退到了 PC 门户的 `index.html`，或重定向到独立子域名。核对设备深链的 HTML 是否引用 `/mbase/sb/assets/...` |
 | 已进入子应用，但显示「页面丢失」 | 子应用已发布的路由与审批响应 | 对照路由表的 `path` 修正地址。例如把 `/mbase/sb/flow/detail/Business/purchaseRequest.vue` 改为 `/mbase/sb/purchaseRequest`，保留业务 ID |
 | 页面打开但单据为空或接口返回 403 | 页面参数、首个业务请求和权限 | 确认组件拿到了 URL 中的业务 ID，再检查当前会话、公司、单据权限及流程参与人只读权限 |
 | 审批进不去或显示「无法查看审批信息」 | 流程参数、详情请求和错误码       | 核对实例/待办是否属于当前接收人及节点。待办需 `id/commentId`，结果通知按 `instanceId` 查看。HTTP 403、参数错配、网络、登录过期和其它平台业务错误分别排查。业务码 `5000` 单独出现时由平台结合日志判断。审批详情页也可复制实际接口、错误码和实例/待办 ID |
-| 审批能打开，完整业务页缺失           | `flowInstance.mobileBusinessUrl` | 查最终发起请求、持久化和详情返回。需要内嵌时再查显式标识、响应头、只读展示和 `ready` 上报                                                                                                                                                              |
+| 审批能打开，缺「业务页面」 | `flowInstance.mobileBusinessUrl` | 从新实例查最终发起请求、流程持久化、审批响应，PC `businessUrl` 不能替代 |
+| 有按钮，无「详细信息」 | 运行端和[页签地址](#approval-business-display) | H5/钉钉核对可信路径和 `#` 前唯一的 `portal_embed=approval-detail` |
+| 有「详细信息」，加载后超时 | [内嵌页上报](#approval-embed) | 检查 iframe 加载、用户与公司、单据请求、`page:state` 的来源及 `ready` 时机 |
 | 钉钉已送达，卡片无法点击 | 实际消息类型及点击字段 | 看是否仅在正文写了相对地址。可点击卡片使用 HTTPS 中转链接或钉钉微应用深链 |
 | 钉钉点击只到工作台或返回错页签 | 真机卡片链接与当前环境的 `relay.html` | 解析两层 URL，核对企业/应用/域名。进列表用 `target=message`，不会把基座内部消息列表当子应用目标。检查分类、类型、状态与容器返回 |
 | 办理成功仍在待办                     | 服务端回写                       | 查 `type=2` 记录的 `handled`、接收人和业务回调。基座打开、标读、关闭和刷新不会办理待办                                                                                                                                                                 |
@@ -915,15 +1044,18 @@ window.parent.postMessage(
 
 ### 4.6 提醒与联调验收
 
+**先验证列表，再验证提醒。** 收不到横幅时先用同一账号查未读和待办。查不到记录先排查投递端、接收人和公司。记录存在再检查订阅、免打扰和候选顺序。
+
 前台轻提醒覆盖普通通知、流程结果、抄送与待办。基座统一按 60/90/180 秒巡检，回到前台或恢复联网后补查一次。未读通知、未处理待办首次查询成功时各自建立基线。计数或其中一类查询失败，另一类成功查到的新消息仍可提醒。
 
 应用订阅、全局开关和免打扰控制本机横幅。关闭横幅不影响消息记录和钉钉送达。积压消息合并为汇总，点击后进入消息中心。铃铛按分类和状态分组，点击后按消息 ID 定位。若状态已变化或当前页未加载该条消息，页面停在对应列表并提示。提醒每轮检查未读通知和未处理待办各前 5 条，置顶或积压可能影响覆盖，完整记录在消息列表中查看。
 
+- [ ] 同一普通模板分别测试保留 `pcShowUrl` 且移动地址为空、有移动地址两种情况。另测普通待办缺地址，确认不会误标为已读或已办。
 - [ ] 按「纯通知、有页面通知、普通待办、本人审批待办、结果消息」分别走通站内点击。验证长通知滚动、完整复制、失败重试和「待办」状态保持。
 - [ ] 以真实接口验证移动投递、分类字典、四个状态、跨分类搜索、标读与服务端状态回写。非标地址弹窗核对字段、原因、修正位置与脱敏内容。
 - [ ] 审批覆盖历史版本、节点内退回、发起与重提、多人审批意见、只读摘要、状态与权限错误、并发/重复动作、作废与回写；内嵌覆盖无权限、超时、会话失效及长内容。
 - [ ] 钉钉 Android/iOS 真机验证冷启动和过期会话、消息卡片、子应用真实路由、返回刷新；确认已有工作台入口和存量安全域流程。
-- [ ] 先打开门户建立基线，再投递新消息。验证同页收到不同 ID 连续提醒、相同 ID 去重、候选数量不变、积压汇总、回前台或网络恢复补查、切账号或公司。已读、已办及实际送达以平台记录为准。
+- [ ] 先打开门户完成首次查询，再投递新消息。验证同页收到不同 ID 连续提醒、相同 ID 去重、候选数量不变、积压汇总、回前台或网络恢复补查、切账号或公司。已读、已办及实际送达以平台记录为准。
 
 平台管理员配置发送模板和推送通道时，参照[消息模板与推送端](./message-center#message-template-setup)。
 
@@ -940,11 +1072,14 @@ window.parent.postMessage(
 
 ### 推荐：使用跨端媒体 SDK
 
-> Robot_H5 v1.7.1+ 的拍照、扫码、定位继续直接使用 `@robot-h5/core`；相册、无 ID 暂存、
-> 断点续传等尚未封装成 Hook 的能力，可通过 `@robot-h5/core/bridge` 的
-> `invokeMbaseCapability(api, payload)` 统一发送。页面交互和上传接口仍由业务实现。
+先确认上传接口、单据 ID 的生成时机和最终保存的附件字段。一次操作只使用一条调用路径。
 
-需要“拍摄 / 从手机相册选择”的子应用统一接入基座媒体 SDK。子应用负责按钮、底部弹层、预览、删除和业务校验；基座负责识别运行环境并完成相机、相册和上传能力调用。
+| 应用场景 | 调用方式 | 业务端保存什么 |
+| --- | --- | --- |
+| 跨端拍照或从相册直传 | `WLPortalMedia.chooseImageAndUpload`，明确传 `source: 'camera'` 或 `'album'` | 校验 `results[n].data` 的业务状态，取正式附件 ID |
+| 已使用 Core 的项目 | 复用项目已有的拍照、扫码、定位封装。宿主桥能力按需用 `@robot-h5/core/bridge` 的 `invokeMbaseCapability` | 使用实际接口的返回值，避免重复调起设备 |
+| 钉钉新增单据还没有 ID | `chooseImagePersist` 暂存，保存单据后 `uploadPendingPhotos`，删除时 `releasePendingPhotos` | `pendingId` 仅供当前页面暂存，不能写入正式附件表 |
+| 大文件或断网排队 | [按容器选择续传实现](#resumable) | 确认 `completed` 后保存 `result` 中的附件信息 |
 
 #### 接入约定
 
@@ -1370,11 +1505,7 @@ if (watermarkEnabled) {
 
 ### 断点续传（断网排队）
 
-断点续传是独立的可选链路，适合 PDA 现场大文件、弱网和频繁断网场景。它不会接管[媒体 SDK](#media)：
-
-- 小图片、网络稳定：继续使用 `WLPortalMedia.chooseImageAndUpload`。
-- 需要断网排队、恢复后从已确认偏移继续：显式使用续传能力。
-- 没有接入续传的页面、`takePhoto*` 和 `chooseImage*` 行为完全不变。
+小图片直传见[媒体 SDK](#media)。弱网或大文件需要暂停、断网排队、按偏移恢复时，先确认[服务端会话接口](#upload-server)，再按宿主选择 [H5 / 钉钉 SDK](#upload-h5) 或 [App/PDA 原生队列](#upload-app)。选择文件、创建任务、上传完成和业务关联分别判断，只有最终附件可用于提交单据。
 
 #### 接入路径选择
 
@@ -1393,9 +1524,11 @@ if (watermarkEnabled) {
 4. 业务明确 `metadata.businessType/businessId` 以及完成后要保存的正式附件 ID 字段。
 5. 页面登录态恢复后才能启动历史任务，任何 Token 都不得持久化进任务数据。
 
+<a id="upload-server"></a>
+
 #### 必须先具备的后端能力
 
-续传不是前端单方面能力。假设环境变量为：
+以下接口均相对于业务端配置的续传服务地址。
 
 ```text
 VITE_RESUMABLE_UPLOAD_ENDPOINT=https://业务域名/api/resumable-upload
@@ -1412,6 +1545,8 @@ VITE_RESUMABLE_UPLOAD_ENDPOINT=https://业务域名/api/resumable-upload
 
 服务端必须把 `clientRequestId` 和 `Idempotency-Key` 作为幂等依据；重复初始化、重复分片和重复完成不能生成重复附件。完整请求响应字段见[移动端断点续传能力设计与接入](./chunk-upload#三、服务端协议-必须实现)。
 
+<a id="upload-h5"></a>
+
 #### 钉钉 / 普通 H5
 
 钉钉官方 `uploadFile` 是整文件上传，不提供分片偏移。真续传使用独立 SDK 的标准 `File/Blob`，文件保存在子应用 WebView 的 IndexedDB：
@@ -1419,6 +1554,9 @@ VITE_RESUMABLE_UPLOAD_ENDPOINT=https://业务域名/api/resumable-upload
 ```html
 <script src="/mbase/sdk/portal-resumable-upload.js"></script>
 ```
+
+<details>
+<summary>H5 / 钉钉示例：按账号和公司创建、恢复上传任务</summary>
 
 ```ts
 import type { PortalResumableUploadJob } from '@/types/portal-resumable-upload'
@@ -1509,6 +1647,8 @@ const cancelUpload = (jobId: string) =>
   window.WLPortalResumableUpload.cancel(jobId)
 ```
 
+</details>
+
 页面刷新或重新登录后，先执行 `configure({ getUserKey, getHeaders })`。单公司项目可用 `resumeAll()`；多公司项目按上述公司归属过滤，或继续使用已明确按公司隔离的任务范围。SDK 只列出当前 `userKey` 的任务；退出登录前可调用 `suspendCurrentUser()`，收到 `portal-logout` 后 SDK 也会暂停任务并清除内存鉴权。`chooseAndUpload/enqueue/resume` 可能正常返回 `offline / waiting_auth / failed`，业务应检查 `job.status` 和 `job.lastError`。
 
 H5 示例由 `getHeaders(job)` 提供最新 Token。若选择显式传 `header`，任务内存里的请求头会优先使用，Token 更新后续传时须同步替换。
@@ -1519,11 +1659,16 @@ H5 示例由 `getHeaders(job)` 提供最新 Token。若选择显式传 `header`�
 
 TypeScript 子应用将 `wl-mbase/public/sdk/portal-resumable-upload.d.ts` 复制到自己的 `src/types/portal-resumable-upload.d.ts`，并确保 `tsconfig` 会包含 `src/types`。页面按钮、底部操作菜单、进度条和取消确认仍由子应用实现。
 
+<a id="upload-app"></a>
+
 #### App
 
 App 使用基座原生桥，文件会复制到 App 私有目录，任务按 `userKey + appId + origin` 隔离。账号退出时任务转为 `waiting_auth` 并移除运行时请求头，不删除文件；只有同一账号重新登录并由原子应用恢复后才能继续：
 
-Robot_H5 `v1.7.1+` 直接使用 `@robot-h5/core/bridge` 的 `invokeMbaseCapability`，无需复制下面的最小桥封装。其他技术栈可按下面的 v1 协议实现；App/PDA 仍需由业务域名提供官方 `uni.webview.1.5.8.js`，但应按宿主动态加载，不得让普通 H5 静态执行。详见[App 集成与发布](./app-integration#_2-3-底层桥接协议)。
+已接入 Core 的 Robot_H5 项目可以使用 `@robot-h5/core/bridge` 的 `invokeMbaseCapability`，无需复制下面的最小桥封装。其他技术栈可按下面的 v1 协议实现；App/PDA 仍需由业务域名提供官方 `uni.webview.1.5.8.js`，但应按宿主动态加载，不得让普通 H5 静态执行。详见[App 集成与发布](./app-integration#_2-3-底层桥接协议)。
+
+<details>
+<summary>App/PDA 示例：调用桥接接口、查看任务与取消上传</summary>
 
 ```ts
 type AppBridgeResult<T> = {
@@ -1643,6 +1788,8 @@ const cancelUpload = (jobId: string) =>
   callAppBridge('resumableCancel', { jobId })
 ```
 
+</details>
+
 `resumableChooseAndUpload` 在文件成功进入 App 私有队列后即返回，不等待大文件全部上传，避免 WebView 桥超时。子应用应使用 `resumableList` 轮询或在 `mbase:bridge-result` 返回后刷新任务列表，直到 `completed` 再保存 `result`。
 
 App 续传相关能力：
@@ -1712,6 +1859,15 @@ App 续传相关能力：
 
 ## 7. 宿主通信、设备能力与钉钉鉴权
 
+| 运行环境 | 设备能力入口 | 先核对 |
+| --- | --- | --- |
+| 钉钉 H5 | Core 或门户钉钉桥，拍照与相册可用[媒体 SDK](#media) | 是否在门户 iframe 内、来源是否匹配、JSAPI 鉴权和设备授权 |
+| App / Android PDA | Core 或 App v1 桥 | `mbase_host=app`、应用 ID、当前环境已启用且支持 App、受信的 WebView 地址、SDK 就绪和系统权限 |
+| 普通浏览器、微信小程序 WebView | 按页面和宿主支持情况调用，普通图片可使用浏览器文件选择 | 不能依赖钉钉或 App 专有 API，真机验证相机、取消与上传行为 |
+| 审批只读内嵌页 | [页面状态和已开通的公开环境协议](#approval-embed) | 需要拍照、签名或编辑时，单独进入业务页面 |
+
+满足 App 注册条件的子应用可使用基座已提供的 `scan`、`takePhoto`、`chooseImage`、`getLocation` 等能力。签名、附件预览与下载、NFC 和录音按下方 App 专用接口接入。设备硬件、系统授权和业务上传地址仍需分别验证。
+
 <a id="五桥接通信协议"></a>
 
 ### 钉钉能力桥概述
@@ -1776,7 +1932,11 @@ const failure = {
 }
 ```
 
+<a id="bridge-api"></a>
+
 ### 支持的能力列表
+
+下表是钉钉 iframe 桥的参数。App/PDA 与钉钉的可调用范围有差异，特别注意临时图片与断点续传。
 
 | api                    | 说明                       | payload                                     | 返回 data                                               |
 | ---------------------- | -------------------------- | ------------------------------------------- | ------------------------------------------------------- |
@@ -1819,9 +1979,12 @@ window.parent.postMessage({ action: 'user-logout' }, MBASE_ORIGIN)
 - `action: 'logout'`：仅表示子应用接口返回 401、当前注入会话失效。基座会优先比较并续期 token；H5/钉钉和 App/PDA 若取得新 token，会用新的可信 URL 重载当前子应用，不会直接退出用户。
 - `action: 'user-logout'`：表示用户主动点击“退出登录”。基座会清理统一登录态并进入登录页，不用于普通接口 401。
 
-子应用重新收到 URL 中的 `portal_token` 时，必须始终以本次参数为权威来源，覆盖本地旧 token，并同步清理旧用户资料和权限缓存；不能因为本地已有 token 而跳过。Robot_H5 `v1.7.0+` 已内置该行为。
+子应用重新收到 URL 中的 `portal_token` 时，必须始终以本次参数为权威来源，覆盖本地旧 token，并同步清理旧用户资料和权限缓存；不能因为本地已有 token 而跳过。
 
 ### 接入示例（子应用侧）
+
+<details>
+<summary>钉钉 iframe 调用封装及拍照、上传、定位、扫码示例</summary>
 
 ```ts
 class MBaseBridgeError extends Error {
@@ -1930,6 +2093,8 @@ const loc = await callBridge<{ latitude: number; longitude: number }>(
 )
 const { text } = await callBridge<{ text: string }>('scan', { type: 'qrCode' })
 ```
+
+</details>
 
 ### 手写签名（App 专用 `signature` 能力）
 
@@ -2042,6 +2207,12 @@ window.parent.postMessage(
 
 ### 访客模式接入（免账号密码）
 
+| 业务要判断什么 | 依据 | 缺失时 |
+| --- | --- | --- |
+| 是否进入访客界面 | `from=portal` 和 `mode=visitor` | 按正常入口处理，清除上一次访客状态 |
+| 是否允许操作 | 服务端校验本次受限 `portal_token` 和 scope | 不使用缓存中的员工身份继续操作 |
+| 是否同一微信访客 | 已开通应用收到的 `openid`，由业务后端关联访客记录 | 需要绑定的操作提示重试或补录，不影响其他允许访问的页面 |
+
 > 适用场景：访客预约、进出厂物资登记等需要外部人员在微信端免账号访问的业务。
 
 #### 子应用收到的参数
@@ -2098,7 +2269,7 @@ window.parent.postMessage(
 
 > 适用场景：微信小程序访客入口进入子应用（当前为智慧安防）时，子应用需要拿到微信 `openid`，用于识别同一访客并留存入场/登记记录。
 >
-> 该能力**仅微信小程序端生效**；钉钉/H5/App 不参与、不注入、不受影响。
+该参数只在已开启的微信小程序入口分发。钉钉、普通 H5 和 App 不注入微信身份。
 
 <a id="81-为什么必须后端配合"></a>
 
@@ -2242,25 +2413,25 @@ await api.submitVisitorRegister({
 
 #### 非模板 H5 统一环境构建与审计
 
-本节只面向**没有使用 Robot_H5**、但需要进入 wl-mbase 的普通 Vite / Vue CLI H5 项目。Robot_H5 已内置同一套分支映射、`build:h5` 和 `env.json`，不要重复复制本节脚本。
+以下步骤适用于启用门户托管环境的 Vite / Vue CLI 子应用。已有适配器的项目直接核对 [SDK 初始化](#1033-第二步在业务初始化前获取基座环境)和[验收项](#1035-验收与审计)。未启用托管时，沿用子应用的环境配置。
 
 <a id="1031-最终约定"></a>
 
-##### 最终约定
+##### 托管环境接入约定
 
 | 项目                   | 统一规则                                                              |
 | ---------------------- | --------------------------------------------------------------------- |
 | CI 命令                | 只执行 `pnpm build:h5`                                                |
 | 标准分支               | `dev → DEV`、`sit → SIT`、`uat → UAT`、`pre → PRE`、`main → PRD`      |
 | 生产分支               | 只认 `main`；不存在 `prd` 生产分支                                    |
-| API 真源               | 子应用启动时由当前 wl-mbase 通过受信 v1 协议下发                      |
+| API 地址来源               | 子应用启动时由当前 wl-mbase 通过受信 v1 协议下发                      |
 | 子应用 `env.json`      | 记录子应用版本、分支、Commit、构建时间及 `environmentSource=wl-mbase` |
 | 基座 `/mbase/env.json` | 记录当前基座的准确环境和 API；与子应用 `env.json` 组合完成发布审计    |
 | Token / 公司上下文     | 完全沿用现有 URL 契约，本协议不读取、不复制、不改变                   |
 
-`env.json` 是公开的产物身份证，不是运行时配置中心。子应用业务首屏不请求 `env.json`；实际环境通过已经完成来源校验的 WebView 消息返回，避免静态文件缓存、SPA fallback 或请求时序影响启动。
+`env.json` 用于核对构建与发布信息。运行时 API 地址从门户校验来源后的环境响应读取，避免静态文件缓存或路由回退影响业务请求。
 
-当前 v1 覆盖浏览器 H5、钉钉 iframe、App 和 Android PDA 中的远程 H5。微信小程序 WebView 不具备同等的即时双向消息条件；同时投放微信小程序的非模板项目暂不启用 `managed`，仍保留自身编译期环境配置。Robot_H5 不受此限制，也不需要改造。
+托管环境 v1 适用于浏览器 H5、钉钉 iframe、App 和 Android PDA 的远程 H5。微信小程序 WebView 无法按同样时序取得环境响应，兼投小程序的项目应保留适用的编译期配置，核对模板的分端处理。
 
 <a id="1032-第一步复制无依赖构建适配器"></a>
 
@@ -2416,6 +2587,13 @@ iframe 下 SDK 使用 `document.referrer` 得到精确父来源，并同时校�
 
 #### 子应用 History 路由回退
 
+| 部署方式 | 用户访问的地址 | 网关和站点要保证的结果 |
+| --- | --- | --- |
+| 前端资源在门户站点目录下 | `/mbase/aq/flow/permit-detail?id=789` | 深层路由回退到 `/mbase/aq/index.html`，查询串保留 |
+| 设备站点独立部署在子域名 | `/mbase/sb/purchaseRequest?id=789` | 门户网关按 `/mbase/sb/` 反向代理，按上游目录约定保留或重写前缀。由设备站点返回自己的入口 HTML，浏览器保持门户域名 |
+
+不要用 302 将浏览器送往独立子域名，也不要把所有 `/mbase/` 下的深层路径统一回退到门户首页。检查首个文档请求的最终 URL、重定向链、HTML 引用和脚本类型。仅 HTTP 200 不能证明打开了正确的应用。
+
 以 `/mbase/aq/` 为例，构建产物放在 `/srv/www/mbase/aq/`。仅为子应用自己的路由前缀配置回退：
 
 ```nginx
@@ -2425,11 +2603,21 @@ location /mbase/aq/ {
 }
 ```
 
-发布后分别直开首页和一条深层业务地址，再刷新。若页面报脚本加载失败，检查对应 JS 地址是否返回了 HTML。子应用产物带 `env.json` 时，还需确认该地址返回 JSON、避免长缓存。
+发布后分别直开首页和一条深层业务地址，再刷新。设备页面应加载设备资源，如 `/mbase/sb/assets/...`。静态文件缺失应能识别为资源错误，不能把入口 HTML 作为 JS 或 JSON 返回。托管应用还要核对 `env.json` 内容与缓存策略。
 
 <a id="acceptance"></a>
 
 ## 10. 联调验收与问题定位
+
+建议使用同一账号、同一公司、同一张单据依次验证业务 URL、站内点击、钉钉点击和处理后返回。在哪一步首次失败，就从该步新增的配置查起。
+
+| 第一次失败的位置 | 优先保留的证据 |
+| --- | --- |
+| 业务地址直达或刷新 | 路由 `path`、部署前缀、最终文档路径、首个失败资源 |
+| 从门户打开 | 当前公司、宿主、首个权限请求的状态码和业务码 |
+| 从消息列表点击 | 同一条记录的 `id/tempNo/type/resourceType`、脱敏后的 `showUrl/pcShowUrl`，审批再看 `flowInstance.mobileBusinessUrl` |
+| 只在钉钉卡片失败 | 真机收到的链接逐层解码后的域名、路径、模板和返回参数 |
+| 办理后仍在待办 | 业务处理结果、关联键、接收人、回写响应和重新查询的 `handled` |
 
 ### 基础必验项
 
@@ -2474,6 +2662,16 @@ location /mbase/aq/ {
 <a id="implementation"></a>
 
 ## 11. 接口分类清单与安全要求
+
+| 联调目标 | 接口归属 |
+| --- | --- |
+| 确认登录、公司和宿主授权 | [11.1 门户认证及存量公司同步](#integration-apis) |
+| 确认可见性、列表状态、计数、标读和置顶 | [11.2 门户消息查询](#message-api-catalog) |
+| 检查发送、办结、撤销或转办 | [11.3 业务服务调用 OAMS](#oams-business-apis) |
+| 检查审批参数、操作和权限 | [11.4 门户调用流程服务](#approval-api-catalog) |
+| 比对字段与调用协议 | [11.5 地址和类型字段](#message-field-catalog) · [11.6 子应用 SDK](#sdk-catalog) |
+
+门户已负责的认证、列表、标读和审批调用供联调追踪。子应用只接入自身业务所需的接口。
 
 <a id="integration-apis"></a>
 
@@ -2536,6 +2734,8 @@ HTTP 路径按目标环境的[网关前缀](#101-线上环境)使用。身份、
 
 <a id="approval-api-catalog"></a>
 
+<a id="approval-actions"></a>
+
 ### 11.4 审批查询与操作
 
 下表用于核对门户审批请求。通过、驳回、作废、沟通、加签和转审由审批服务校验当前账号和节点权限。
@@ -2561,6 +2761,8 @@ HTTP 路径按目标环境的[网关前缀](#101-线上环境)使用。身份、
 
 ### 11.5 消息字段
 
+前几项来自移动列表。流程业务页、内嵌标识和钉钉点击参数在各自的接口或地址中检查。
+
 | 字段                              | 联调时核对什么                                                                               |
 | --------------------------------- | -------------------------------------------------------------------------------------------- |
 | `id`                              | 平台生成的消息 ID，用于定位记录、标读和置顶                                                  |
@@ -2571,12 +2773,18 @@ HTTP 路径按目标环境的[网关前缀](#101-线上环境)使用。身份、
 | `resourceType`                    | 消息分类编码，与业务分类字典的 `strKey` 对应                                                 |
 | `relativeId/relativeType`         | 发送、办结、撤销和转办使用同一业务关联键；站内 FLOW 消息优先用 `relativeId` 取待办 ID        |
 | `showUrl`                         | 普通消息的移动业务地址；FLOW 消息在这里提供流程入口参数                                      |
-| `pcShowUrl`                       | PC 地址配置项，联调时核对 PC 查询实际返回的 `showUrl`                                        |
+| `pcShowUrl` | 普通消息的 PC 地址。移动端不据此决定类型、打开页面或回退。手机仅需正文见[配置示例](#message-pc-only) |
+| `businessUrl / mobileBusinessUrl` | 流程发起时分别提供 PC 和移动单据地址。移动审批读取 `flowInstance.mobileBusinessUrl` |
+| `portal_embed / portal_readonly` | 前者由业务方在移动单据 URL 显式配置，后者由门户加载只读 iframe 时注入 |
+| `messageType / messageStatus` | 钉钉中转页选择列表状态，不修改消息记录的 `type/hasRead/handled` |
+| `target / redirect_url` | 中转目标为消息列表、审批或子应用。按[钉钉卡片](#钉钉消息单点跳转)选择一种入口 |
 | `terminals/detailList`            | 投递端与通道配置；列表响应和日志不得带通道凭据                                               |
 | `star/starTime`                   | 置顶状态和时间                                                                               |
 | `businessType/domainCode/appCode` | 按平台返回核对领域或应用归属；`appCode` 可用于识别应用提醒，普通消息的页面地址仍读 `showUrl` |
 
 审批业务页地址按[流程发起和详情返回](#approval-integration)核对 `mobileBusinessUrl` 和 `flowInstance.mobileBusinessUrl`。钉钉链接参数按[卡片入口配置](#钉钉消息单点跳转)核对。
+
+<a id="sdk-catalog"></a>
 
 ### 11.6 子应用 SDK 和通信协议
 
