@@ -1,14 +1,19 @@
 ---
-description: "对应项目：移动端门户（wl-mbase）。本文整合钉钉三大集成场景：免登（SSO）、JSAPI 鉴权（拍照/定位/扫码）、真机调试。三个场景相互独立：免登解决「你是谁」，JSA…"
+description: "配置钉钉工作台免登、消息卡片落点与返回位置，联调拍照、定位、扫码等 JSAPI。"
 ---
 
 # 钉钉集成方案
 
-> 对应项目：移动端门户（wl-mbase）。本文整合钉钉三大集成场景：**免登（SSO）**、**JSAPI 鉴权（拍照/定位/扫码）**、**真机调试**。
->
-> 三个场景相互独立：免登解决「你是谁」，JSAPI 鉴权解决「能不能调设备能力」，真机调试解决「怎么排查线上问题」。
+工作台微应用配置首页地址，工作通知配置卡片点击地址。两种入口都需要免登，落地页分别设置。
 
----
+| 入口 | 配置方式 | 联调示例 |
+| --- | --- | --- |
+| 工作台 | 微应用首页配置目标环境的 `/mbase/` 完整地址 | [工作台免登流程](#_1-整体流程) |
+| 卡片打开消息列表 | 在 `/mbase/relay.html` 传 `target=message`、`resourceType`、`messageType` | [通知和待办的列表位置](./integration#钉钉消息单点跳转) |
+| 卡片打开业务页面 | 用中转页的 `redirect_url` 传编码后的子应用完整 URL，分类和状态放在外层 | [链接编码与返回](./message-center#message-dingtalk-entry) |
+| 卡片打开平台审批 | 中转页传 `target=flow`、`provider=platform`、`templateCode` 和实例 `id`，办理时带 `commentId` | [审批办理和只读示例](./integration#钉钉消息单点跳转) |
+
+`target` 是门户中转页参数。若从卡片进入列表后点击消息无法打开，按[消息类型及配置总览](./message-center#message-types)核对移动列表记录。
 
 # 第一部分：钉钉免登（SSO）
 

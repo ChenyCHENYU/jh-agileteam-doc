@@ -29,6 +29,8 @@ const siteDir = join(root, "docs/frontend/mobile-uniapp");
 
 // 仓库内链 -> 站内路径
 const linkMap = [
+  // VitePress 片段引用按文件路径解析，普通页面链接使用无扩展名的站内路径。
+  [/(@include:\s*)\.\/集成文档\.md/g, "$1./integration.md"],
   [/\.\/集成文档\.md/g, "./integration"],
   [/\.\/APP集成与发布\.md/g, "./app-integration"],
   [/\.\/图片水印能力与服务端接入\.md/g, "./watermark"],

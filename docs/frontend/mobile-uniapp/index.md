@@ -13,63 +13,29 @@ description: "了解移动端基座职责，查阅 H5 子应用接入、消息�
 | 你要做什么 | 从哪里查 | 验证重点 |
 | --- | --- | --- |
 | 接入一个 H5 子应用 | [应用注册](./integration#app-registration) · [快速接入](./quick-access) | 从目标环境的门户打开，核对当前公司、菜单权限和返回行为。 |
-| 打开通知或审批 | [消息中心](./message-center) | 区分普通通知和审批，核对落地页、已读和返回后的列表状态。 |
+| 配置通知、业务待办或审批 | [消息类型及配置总览](./message-center#message-types) · [业务表单按钮与页签](./integration#approval-business-display) | 对照移动列表记录和审批实例，确认弹窗、WebView 或内嵌页签。 |
+| 配置钉钉卡片 | [列表、业务页与审批入口](./integration#钉钉消息单点跳转) | 检查点击目标、编码层次和关闭后返回的消息分类。 |
+| 上传图片或大文件 | [图片水印](./watermark) · [断点续传](./chunk-upload) | 验证目标宿主的拍摄、选图、上传和断网恢复。 |
 | 在 App 或 PDA 调用设备 | [宿主能力](./app-integration#三、子应用调用宿主能力) · [真机调试](./app-integration#六、android-真机调试) | 核对目标环境是否启用该应用、App 支持范围和设备权限。 |
-| 接入钉钉 | [钉钉集成](./dingtalk) | 用实际入口验证免登、标题同步和所需 JSAPI。 |
-
-::: details 历史版本中的接入变化
-
-> **变更（2026-09）**：基座请求上下文隔离（子应用间请求互不串扰）、子应用页面状态协议与质量门禁（含构建体积预算 `check-bundle-budget`）、非模板 H5 工程环境统管（非 Robot_H5 模板项目也可纳入统一环境管理）、消息中心审批详情分层与地址使用规范、构建产物统一中国时区与按分支自动构建（main 为生产主源）。
->
-> **变更（2026-10，集成文档 v3.3）**：OAuth 移动客户端统一 `hb_ydd` 不按环境区分（客户端配置归一化至统一环境表，一处维护）；FLOW 审批消息统一进内置审批详情，明确 `showUrl` / `pcShowUrl` 选址语义（普通消息读 `showUrl`、审批业务页面读 `flowInstance.mobileBusinessUrl`）；消息打开失败诊断与跳转归集（钉钉/门户入口复用统一解析）。
->
-> **变更（2026-11，集成文档 v3.13）**：消息中心支持当前列表和全部分类搜索，标准流程消息可展示业务名称和单号。钉钉通知打开后，返回门户会恢复对应消息分类和状态。有页面的普通通知在导航成功后标已读，打开失败可查看读取字段、脱敏地址和排查步骤。审批摘要保持只读，H5/钉钉显式接入后可内嵌完整只读详情。详见[消息与审批接入](./integration#messages)和[消息中心使用与架构说明](./message-center)。
-
-:::
+| 接入钉钉免登和 JSAPI | [钉钉集成](./dingtalk) | 用实际入口验证免登、标题同步和所需 JSAPI。 |
 
 ### 四端运行架构
 
-| 端            | 容器方案               | 子应用加载                        | 钉钉 JSAPI  | 导航栏           |
-| ------------- | ---------------------- | --------------------------------- | ----------- | ---------------- |
-| 微信小程序    | `<web-view>` 组件      | URL 拼接 token                    | 不可用      | 系统自带         |
-| 钉钉 H5       | iframe 嵌入 + 基座桥接 | URL 拼接 token + postMessage 桥接 | ✅ 全量可用 | 钉钉原生         |
-| 普通浏览器 H5 | iframe 嵌入            | URL 拼接 token                    | 不可用      | 基座自定义玻璃态 |
-| App / PDA     | UniApp 原生容器        | WebView + token + `mbase_host=app` 宿主标记 | App 原生桥接（`uni.postMessage` + `evalJS` 回传） | 基座自定义 |
-
-> 同一套源码通过 UniApp 条件编译（`#ifdef MP-WEIXIN` / `#ifdef H5` / `#ifdef APP-PLUS`）+ 运行时 UA 检测（`isDingTalkEnv`）自动适配各端差异。
-
-::: tip 基座专项能力文档（mbase 仓库 `docs/`）
-| 目标 | 文档 |
-|------|------|
-| 第一次接入、跑通最小闭环 | [子应用 10 分钟快速接入](./quick-access) |
-| 分端协议、代码和完整验收 | 多端子应用集成文档（本站 [H5 子应用集成方案](./integration)） |
-| App/PDA 打包和真机 | App 集成与发布（本站 [App 集成与发布](./app-integration)） |
-| 图片拍照/上传加水印 | 图片水印能力与服务端接入 |
-| 弱网上传 | 断点续传能力设计与接入 |
-:::
-
----
+| 运行端 | 子应用容器 | 设备能力 |
+| --- | --- | --- |
+| 钉钉 H5 | 通过 iframe 加载，使用钉钉导航栏 | 通过门户桥接调用钉钉 JSAPI，按能力完成鉴权和授权 |
+| 浏览器 H5 | 通过 iframe 加载，使用门户导航栏 | 取决于浏览器支持范围和用户授权 |
+| App / PDA | 原生 WebView，带 `mbase_host=app` | 通过宿主桥接调用已支持的设备能力 |
+| 微信小程序 | 小程序 `<web-view>` | 受小程序业务域名与运行环境限制 |
 
 ## 技术栈
 
-| 技术                        | 版本   | 职责                          |
-| --------------------------- | ------ | ----------------------------- |
-| Vue                         | 3.5.30 | 响应式 + 组合式               |
-| UniApp（@dcloudio）         | 3.0.0  | 跨端核心框架（H5/小程序/App） |
-| TypeScript                  | 5.7.3  | 类型安全                      |
-| Vite + vite-plugin-uni      | 5.x    | 构建工具                      |
-| Pinia + persistedstate      | 2.3.1 / 3.2.3 | 状态管理 + 持久化（uni.storage） |
-| wot-design-uni              | 1.14.0 | 跨平台 UI 组件库              |
-| UnoCSS + SCSS               | 66.5.1 | 原子化 CSS                    |
-| jsencrypt                   | 3.5.4  | RSA 密码加密传输              |
-| opencc-js                   | 1.3.1  | 简繁中文转换                  |
-| oxlint + ESLint             | —      | 代码质量（Flat Config）       |
-| husky + lint-staged         | —      | Git 提交校验                  |
-| commitizen + commitlint     | —      | 交互式规范提交                |
-
-> 环境要求：Node.js >= 22.12、pnpm >= 11.8（与脚手架/五包体系统一基线）。
-
----
+| 模块 | 技术选型 |
+| --- | --- |
+| 跨端页面与构建 | Vue、UniApp、TypeScript、Vite |
+| 状态与持久化 | Pinia、持久化插件、`uni.storage` |
+| 组件与样式 | wot-design-uni、UnoCSS、SCSS |
+| 质量检查 | 静态检查、类型检查和项目契约测试 |
 
 ## 基座核心能力
 
@@ -82,20 +48,17 @@ description: "了解移动端基座职责，查阅 H5 子应用接入、消息�
 
 ### 子应用免登集成
 
-```
-基座登录 → 读取当前公司上下文
-         → 拼接 URL（含 portal_token + user_id + from=portal + companyId + companyName）
-         → iframe/web-view 加载子应用
-         → 子应用检测 portal_token → 写入登录态 → 跳过登录页
-```
+1. 门户完成登录，确定当前公司，保留本次入口的目标路由和业务参数。
+2. 子应用在路由守卫跳转前[初始化门户会话](./integration#portal-session-bootstrap)，核对 `portal_token` 和公司上下文。
+3. 子应用按当前身份和公司请求菜单、权限和单据。无权限时提示原因，保留返回入口。
 
 ### 钉钉消息单点跳转
 
-钉钉消息点击后，不先落工作台，而是完成基座免登并直达子应用具体页面。由静态中转页 `public/relay.html` 承接，不依赖 uni-app 路由初始化与 Nginx 深路径 fallback。审批流消息单独走 `FLOW_` 模板分流。详见 [H5 子应用集成方案](./integration)。
+卡片通过本环境的 `/mbase/relay.html` 进入指定列表、业务页面或平台审批。直达时先建立对应列表，用户通过门户返回可继续处理同一类消息。详见[钉钉卡片配置](./message-center#message-dingtalk-entry)和[站内点击规则](./message-center#message-types)。
 
 ### 公司上下文
 
-工作台通过 `/hrms/user/getCurUser` → `/hrms/user/getById` 读取 `userOrganizeInfo`，用户选择当前公司后，打开子应用时透传 `companyId/companyName`；子应用后端必须用 `portal_token + companyId` 再次校验权限。
+用户在门户切换公司后再进入子应用，按本次入口传入的 `companyId` 加载数据。`companyName` 用于展示，权限由业务服务校验。见[公司上下文与数据刷新](./integration#九公司上下文透传)。
 
 ### 钉钉 JSAPI 鉴权与桥接
 
@@ -111,71 +74,21 @@ description: "了解移动端基座职责，查阅 H5 子应用接入、消息�
 
 ---
 
-## 多端编译目标
-
-| 平台         | 编译指令           | 说明                                  |
-| ------------ | ------------------ | ------------------------------------- |
-| H5           | `uni -p h5`        | 运行于移动浏览器 / 钉钉 WebView       |
-| 微信小程序   | `uni -p mp-weixin` | 上线前需配置微信公众平台业务域名白名单 |
-| App（全平台）| `uni -p app`       | 同时支持 Android / iOS                |
-| App-Android  | `uni -p app-android` | 独立 Android 包                     |
-| App-iOS      | `uni -p app-ios`   | 独立 iOS 包                           |
-
----
+<a id="多端编译目标"></a>
 
 ## 快速开始
 
-```bash
-pnpm install          # 安装依赖
-pnpm dev:h5           # H5 开发（端口 1999，走本地 Mock）
-pnpm dev:wx           # 微信小程序开发
-pnpm dev:app          # App 开发
-```
-
-> 联调前向技术经理确认网关地址。下文使用示例域名，请将 `env/.env.development` 中的 `VITE_API_BASE_URL` 指向可用服务。
-
----
+基座开发者在 `wl-mbase` 根目录执行 `pnpm install`，按目标端选择联调命令。接入已有门户的子应用可直接按[快速接入](./quick-access)联调。
 
 ## 常用命令
 
-命令分两类：**联调**（dev server，不出包、实时编译、可连不同后端）与**构建**（build，压缩出包、产物 `dist/build/`）。环境共 5 套：`dev` / `sit` / `uat` / `pre` / `prd`。
+| 目标 | 本地联调 | 构建或准备发布材料 |
+| --- | --- | --- |
+| H5、钉钉 | `pnpm dev:h5` | `pnpm build:h5` 按发布分支选择环境 |
+| 微信小程序 | `pnpm dev:wx` | SIT 示例 `pnpm build:wx -- --env sit` |
+| App / PDA | `pnpm dev:app` | SIT 示例 `pnpm package:app -- --env sit`，再用 HBuilderX 打包 |
 
-### 本地联调（dev server 直连后端）
-
-| 命令            | 联调目标  | 说明                                         |
-| --------------- | --------- | -------------------------------------------- |
-| `pnpm dev:h5`   | 本地 Mock | 纯前端开发，`vite-plugin-mock-dev-server`    |
-| `pnpm sit`      | SIT 后端  | dev server 直连 SIT 接口（端口 1999）        |
-| `pnpm uat`      | UAT 后端  | dev server 直连 UAT 接口                     |
-| `pnpm pre`      | PRE 后端  | dev server 直连 PRE 接口                     |
-
-> PRD 生产环境不提供本地联调命令（不随意直连生产调试）。
-
-### 生产构建
-
-| 命令                               | 环境 | 平台       |
-| ---------------------------------- | ---- | ---------- |
-| `pnpm build:h5:dev`                | dev  | H5         |
-| `pnpm build:h5:sit`                | sit  | H5         |
-| `pnpm build:h5:uat`                | uat  | H5         |
-| `pnpm build:h5:pre`                | pre  | H5         |
-| `pnpm build:h5`（或 `pnpm build`） | prd  | H5         |
-| `pnpm build:wx:sit`                | sit  | 微信小程序 |
-| `pnpm build:wx:uat`                | uat  | 微信小程序 |
-| `pnpm build:wx:pre`                | pre  | 微信小程序 |
-| `pnpm build:wx`                    | prd  | 微信小程序 |
-| `pnpm build:app` / `build:app-android` / `build:app-ios` | prd | App |
-
-### 其他
-
-```bash
-pnpm lint    # oxlint + ESLint 自动修复
-pnpm format  # Prettier 格式化
-pnpm cz      # 规范提交（commitizen 交互式）
-pnpm push    # 推送到 origin / gitee / gitcode
-```
-
----
+`pnpm test:contracts` 运行契约测试，`pnpm check:quality` 同时检查类型、代码规范及契约。App 打包目录和签名见 [App 集成与发布](./app-integration)。
 
 ## 目录结构
 
@@ -214,7 +127,7 @@ wl-mbase/
 │   │   ├── login/               # 登录页（OAuth2 密码模式 + RSA + 访客入口）
 │   │   ├── launch/              # 冷启动停留页（消费 redirect，避免被默认跳转覆盖）
 │   │   ├── relay/               # 旧 SPA 中转入口（兼容历史消息配置）
-│   │   ├── approval/            # 基座内置审批详情页（FLOW_COMMENTS 通过/驳回）
+│   │   ├── approval/detail/     # 基座审批详情和业务表单入口
 │   │   ├── message/             # 消息中心
 │   │   ├── profile/             # 个人中心
 │   │   ├── scan/                # 扫码（分包，调钉钉原生扫码）
@@ -261,19 +174,11 @@ wl-mbase/
 
 ---
 
+<a id="多环境地址对照"></a>
+
 ## 多环境配置
 
-| 环境   | 文件              | Mock | API 地址                                    | 说明            |
-| ------ | ----------------- | ---- | ------------------------------------------- | --------------- |
-| 开发   | `.env.development`| 开启 | `http://gateway.example.com:9000`                 | Vite DevProxy   |
-| SIT    | `.env.sit`        | 关闭 | `https://mobile-sit.example.com/sit-api`   | 测试环境        |
-| UAT    | `.env.uat`        | 关闭 | `https://mobile-uat.example.com/uat-api`   | 预发布环境      |
-| PRE    | `.env.pre`        | 关闭 | `https://mobile-pre.example.com/pre-api`   | 预生产环境      |
-| 生产   | `.env.production` | 关闭 | `https://mobile-prd.example.com/prd-api`   | 必须 HTTPS      |
-
-> 切换环境只改 env 文件（`VITE_API_BASE_URL` / `VITE_DOMAIN`），无需改代码。H5 开发环境请求通过 Vite Proxy 转发，小程序/App 直接使用完整地址。
-
----
+H5 发布分支 `dev`、`sit`、`uat`、`pre`、`main` 分别对应开发、SIT、UAT、预生产、生产环境。`pnpm build:h5` 校验分支和环境是否一致。联调时保持卡片中转页、子应用及 API 同属目标环境，详见[环境与网关配置](./integration#environment)。
 
 ## 平台检测与钉钉集成
 
@@ -307,19 +212,7 @@ wl-mbase/
 
 ## 已注册子应用
 
-| 应用     | mpPath      | 说明             | 钉钉 JSAPI          |
-| -------- | ----------- | ---------------- | ------------------- |
-| 智慧安全 | `/mbase/aq` | 安全生产管理系统 | 拍照/上传/定位      |
-| 智慧安防 | `/mbase/af` | 安防监控管理系统 | 拍照/上传/定位/扫码 |
-| 智慧环保 | `/mbase/hb` | 环保监测管理系统 | -                   |
-| 智慧设备 | `/mbase/sb` | 设备管理系统     | 拍照/上传/定位/扫码 |
-| 智慧营销 | `/mbase/xs` | 营销管理系统     | 按需接入            |
-
-> 智慧营销仅配置 `platforms: ['h5']`，用于钉钉和普通 H5 调试，不会出现在微信小程序或 App 工作台。`mpPath` 运行时与 `VITE_DOMAIN` 动态拼接，切换环境只改 env 文件。新增子应用时必须同步维护 `src/config/portal-apps.ts` 与 `public/relay.html` 的消息跳转白名单。
-
-详细集成方案（SSO 免登、消息单点跳转、JSAPI 桥接、访客模式、公司上下文、openid 分发）请参阅 [H5 子应用集成方案](./integration)。
-
----
+[应用注册表](./integration#app-registration)列出应用 ID、公开前缀和适用环境。业务消息使用公开移动路由，例如 `/mbase/aq/education/myStudyExams`。接入时检查路由是否已发布、网关是否回退到本应用入口，参见[设备请购案例](./message-center#message-route-device-example)。
 
 ## 核心功能页面
 
@@ -329,10 +222,11 @@ wl-mbase/
 | 登录页             | `pages/login/index`         | 主包   | OAuth2 密码模式 + RSA + 微信访客入口           |
 | 冷启动停留页       | `pages/launch/index`        | 主包   | 已登录冷启动消费 redirect，避免默认跳转覆盖    |
 | 旧 SPA 中转入口    | `pages/relay/index`         | 主包   | 兼容历史消息配置（新消息首选 `relay.html`）    |
-| 审批详情页         | `pages/approval/index`      | 主包   | FLOW_COMMENTS 审批，支持通过/驳回              |
-| 消息中心           | `pages/message/index`       | 主包   | 系统消息列表与已读/未读状态                     |
+| 审批详情页 | `pages/approval/detail/index` | 分包 | 按权限办理或查看审批，按配置展示完整业务表单入口 |
+| 消息中心 | `pages/message/index` | 主包 | 未读、已读、待办、已办，支持按分类和关键词查找 |
 | 个人中心           | `pages/profile/index`       | 主包   | 用户信息、语言切换、退出登录                    |
-| H5 子应用容器      | `pages/webview/index`       | 分包   | 核心：iframe/web-view 嵌入，SSO Token 自动注入 |
+| 子应用容器 | `pages/webview/index` | 分包 | 打开已注册的移动业务页面 |
+| 泛微流程（App） | `pages/webview/weaver` | 分包 | 在独立页面查看泛微流程 |
 | 扫码               | `pages/scan/index`          | 分包   | 调用设备摄像头扫码                              |
 | 设置 / 修改密码    | `pages/settings/index`      | 分包   | 主题/语言/密码修改等个人设置                    |
 
@@ -349,29 +243,3 @@ wl-mbase/
 | `<C_Tabbar />`           | 底部 Tab 导航（工作台/消息/个人中心）             |
 | `<C_Logo />`             | 品牌 Logo，支持主题切换                           |
 | `<C_VirtualStatusBar />` | H5/App 虚拟状态栏，补偿原生状态栏高度             |
-
----
-
-## 多环境地址对照
-
-### 线上环境
-
-| 环境 | 域名                      | API 前缀   |
-| ---- | ------------------------- | ---------- |
-| SIT  | `mobile-sit.example.com` | `/sit-api` |
-| UAT  | `mobile-uat.example.com` | `/uat-api` |
-| PRE  | `mobile-pre.example.com` | `/pre-api` |
-| PRD  | `mobile-prd.example.com` | `/prd-api` |
-
-> ⚠️ PRE 域名 / API 前缀为按规律推断的占位值，上线前需确认替换。
-
-### 开发环境（内网直连）
-
-| 服务        | 地址                        | 说明                |
-| ----------- | --------------------------- | ------------------- |
-| 移动端网关  | `http://gateway.example.com:9000` | OAuth2 / JWT Token  |
-| 智慧安全 H5 | 本地 Vite 代理 `/mbase/aq`  | 子应用，iframe 嵌入 |
-| 智慧安防 H5 | 本地 Vite 代理 `/mbase/af`  | 子应用，iframe 嵌入 |
-| 智慧环保 H5 | 本地 Vite 代理 `/mbase/hb`  | 子应用，iframe 嵌入 |
-| 智慧设备 H5 | 本地 Vite 代理 `/mbase/sb`  | 子应用，iframe 嵌入 |
-| 智慧营销 H5 | 本地 Vite 代理 `/mbase/xs`  | 子应用，iframe 嵌入（仅 H5） |
